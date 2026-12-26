@@ -1,0 +1,10 @@
+build/
+bin/
+obj/
+AppPackages/
+BundleArtifacts/
+Dependencies/
+*.appx
+*.pfx
+*.user
+.vs/

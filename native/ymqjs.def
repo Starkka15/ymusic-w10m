@@ -1,0 +1,16 @@
+LIBRARY ymqjs
+EXPORTS
+    qjs_create
+    qjs_eval_engine
+    qjs_compile
+    qjs_eval_engine_bc
+    qjs_eval_sync
+    qjs_open
+    qjs_write
+    qjs_close_write
+    qjs_close_read
+    qjs_drain
+    qjs_close
+    qjs_free
+    qjs_set_mse_host
+    ymw_run_thread

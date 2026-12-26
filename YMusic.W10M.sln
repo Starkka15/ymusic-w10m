@@ -1,0 +1,24 @@
+
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.0.31903.59
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "YMusic.W10M", "src\YMusic.W10M\YMusic.W10M.csproj", "{7B0E3C41-52A9-4D7E-9A36-1F4C8E2D5B90}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|ARM = Debug|ARM
+		Release|ARM = Release|ARM
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{7B0E3C41-52A9-4D7E-9A36-1F4C8E2D5B90}.Debug|ARM.ActiveCfg = Debug|ARM
+		{7B0E3C41-52A9-4D7E-9A36-1F4C8E2D5B90}.Debug|ARM.Build.0 = Debug|ARM
+		{7B0E3C41-52A9-4D7E-9A36-1F4C8E2D5B90}.Debug|ARM.Deploy.0 = Debug|ARM
+		{7B0E3C41-52A9-4D7E-9A36-1F4C8E2D5B90}.Release|ARM.ActiveCfg = Release|ARM
+		{7B0E3C41-52A9-4D7E-9A36-1F4C8E2D5B90}.Release|ARM.Build.0 = Release|ARM
+		{7B0E3C41-52A9-4D7E-9A36-1F4C8E2D5B90}.Release|ARM.Deploy.0 = Release|ARM
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+EndGlobal

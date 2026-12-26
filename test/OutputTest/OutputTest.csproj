@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Plays a video's audio on this PC through the app's own MediaStreamSource output, to check that
+       half of the port without a phone. Arguments: a video id, then "aac" and/or "seek". -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+    <PlatformTarget>x64</PlatformTarget>
+    <Platforms>x64</Platforms>
+    <LangVersion>7.3</LangVersion>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <RootNamespace>OutputTest</RootNamespace>
+    <NoWarn>CS0618;CA1416</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="..\..\src\YMusic.Core\**\*.cs" LinkBase="Core" />
+    <Compile Include="..\..\src\YMusic.W10M\Services\UwpMediaOutput.cs" Link="UwpMediaOutput.cs" />
+    <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
+    <None Include="..\..\build\native\x64desk\ymqjs.dll" CopyToOutputDirectory="PreserveNewest" Link="ymqjs.dll" />
+  </ItemGroup>
+</Project>

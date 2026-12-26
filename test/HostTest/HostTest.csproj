@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <LangVersion>7.3</LangVersion>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <PlatformTarget>x64</PlatformTarget>
+    <RootNamespace>HostTest</RootNamespace>
+    <InvariantGlobalization>true</InvariantGlobalization>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="..\..\src\YMusic.Core\**\*.cs" LinkBase="Core" />
+    <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
+    <None Include="..\..\build\native\x64desk\ymqjs.dll" CopyToOutputDirectory="PreserveNewest" Link="ymqjs.dll" />
+  </ItemGroup>
+</Project>
