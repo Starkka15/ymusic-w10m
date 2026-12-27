@@ -43,14 +43,8 @@ namespace YMusic.W10M
                         frame.GoBack();
                     }
                 };
-                if (ApiInformation.IsTypePresent("Windows.UI.ViewManagement.StatusBar"))
-                {
-                    var bar = StatusBar.GetForCurrentView();
-                    bar.BackgroundColor = Color.FromArgb(255, 0x16, 0x16, 0x1C);
-                    bar.BackgroundOpacity = 1;
-                    bar.ForegroundColor = Colors.White;
-                }
             }
+            Ui.ApplyTheme();
             if (frame.Content == null) frame.Navigate(typeof(MainPage), args.Arguments);
             Window.Current.Activate();
         }

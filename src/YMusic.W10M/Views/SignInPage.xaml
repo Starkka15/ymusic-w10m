@@ -1,0 +1,36 @@
+<Page
+    x:Class="YMusic.W10M.Views.SignInPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Background="{StaticResource PageBrush}">
+    <Pivot x:Name="Tabs" Background="{StaticResource PageBrush}">
+        <PivotItem Header="sign in" Margin="0">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+                <TextBlock x:Name="StatusText" Margin="12,0,12,6" FontSize="13" TextWrapping="Wrap" Foreground="{StaticResource DimBrush}"
+                           Text="Sign in to Google below. The page closes by itself once YouTube knows you." />
+                <WebView x:Name="Browser" Grid.Row="1" NavigationCompleted="OnNavigated" NavigationFailed="OnNavigationFailed" />
+                <ProgressRing x:Name="Spinner" Grid.Row="1" Width="48" Height="48" IsActive="True" Foreground="{StaticResource AccentBrush}" />
+            </Grid>
+        </PivotItem>
+        <PivotItem Header="cookies" Margin="0">
+            <ScrollViewer>
+                <StackPanel Margin="16,0,16,16">
+                    <TextBlock TextWrapping="Wrap" Foreground="{StaticResource DimBrush}" FontSize="13">
+                        If the sign-in page does not work on this phone, sign in to youtube.com in a browser on a computer, export its
+                        cookies (a cookies.txt or JSON export, or the Cookie header of a request), and bring them here.
+                    </TextBlock>
+                    <Button Content="Import a cookie file" Margin="0,12,0,0" HorizontalAlignment="Stretch" Click="OnImportFile" />
+                    <Button Content="Paste from clipboard" Margin="0,8,0,0" HorizontalAlignment="Stretch" Click="OnPasteClipboard" />
+                    <TextBox x:Name="CookieBox" Header="Or type or paste them here" AcceptsReturn="True" TextWrapping="Wrap" Height="160" Margin="0,12,0,0"
+                             IsSpellCheckEnabled="False" IsTextPredictionEnabled="False" FontFamily="Consolas" FontSize="12" />
+                    <Button Content="Sign in with these cookies" Margin="0,8,0,0" HorizontalAlignment="Stretch" Click="OnUseText" />
+                    <TextBlock x:Name="CookieStatus" Margin="0,8,0,0" TextWrapping="Wrap" Foreground="{StaticResource AccentBrush}" />
+                </StackPanel>
+            </ScrollViewer>
+        </PivotItem>
+    </Pivot>
+</Page>

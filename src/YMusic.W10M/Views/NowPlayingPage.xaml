@@ -5,15 +5,42 @@
     Background="{StaticResource PageBrush}">
     <Page.Resources>
         <DataTemplate x:Key="QueueRow">
-            <StackPanel Margin="0,6,0,6">
-                <TextBlock Text="{Binding Title}" FontSize="15" MaxLines="1" TextTrimming="CharacterEllipsis" />
-                <TextBlock Text="{Binding Subtitle}" FontSize="12" Foreground="{StaticResource DimBrush}" MaxLines="1" TextTrimming="CharacterEllipsis" />
-            </StackPanel>
+            <Grid Height="52">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <StackPanel VerticalAlignment="Center">
+                    <TextBlock Text="{Binding Title}" FontSize="15" MaxLines="1" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Text="{Binding Subtitle}" FontSize="12" Foreground="{StaticResource DimBrush}" MaxLines="1" TextTrimming="CharacterEllipsis" />
+                </StackPanel>
+                <Button Grid.Column="1" Width="40" Height="48" Padding="0" Background="Transparent" BorderThickness="0" Click="OnQueueRowMore">
+                    <SymbolIcon Symbol="More" />
+                </Button>
+            </Grid>
         </DataTemplate>
     </Page.Resources>
+    <Page.BottomAppBar>
+        <CommandBar ClosedDisplayMode="Compact" Background="{StaticResource PanelBrush}">
+            <AppBarButton x:Name="LikeButton" Icon="Like" Label="like" Click="OnLike" />
+            <AppBarButton Icon="Clock" Label="sleep timer" Click="OnSleep" />
+            <AppBarButton Icon="Add" Label="add to playlist" Click="OnAddToPlaylist" />
+            <AppBarButton Icon="ReShare" Label="share" Click="OnShare" />
+            <CommandBar.SecondaryCommands>
+                <AppBarButton Label="speed" Click="OnSpeed" />
+                <AppBarButton Label="start radio" Click="OnRadio" />
+                <AppBarButton Label="go to artist" Click="OnArtist" />
+                <AppBarButton Label="details and comments" Click="OnDetails" />
+                <AppBarButton Label="download" Click="OnDownload" />
+                <AppBarButton Label="search lyrics" Click="OnLyrics" />
+                <AppBarButton Label="save queue as playlist" Click="OnSaveQueue" />
+                <AppBarButton Label="reload player" Click="OnReload" />
+            </CommandBar.SecondaryCommands>
+        </CommandBar>
+    </Page.BottomAppBar>
     <Pivot x:Name="Tabs" Background="{StaticResource PageBrush}">
         <PivotItem Header="now playing" Margin="0">
-            <Grid Margin="24,0,24,16">
+            <Grid Margin="24,0,24,8">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="*" />
                     <RowDefinition Height="Auto" />
@@ -26,38 +53,60 @@
                 </Border>
                 <StackPanel Grid.Row="1" Margin="0,8,0,0">
                     <TextBlock x:Name="TitleText" FontSize="22" FontWeight="SemiBold" MaxLines="2" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" />
-                    <TextBlock x:Name="SubtitleText" FontSize="15" Foreground="{StaticResource DimBrush}" MaxLines="1" TextTrimming="CharacterEllipsis" />
+                    <TextBlock x:Name="SubtitleText" FontSize="15" Foreground="{StaticResource DimBrush}" MaxLines="1" TextTrimming="CharacterEllipsis" Tapped="OnArtistTapped" />
                     <TextBlock x:Name="ErrorText" FontSize="13" Foreground="{StaticResource AccentBrush}" TextWrapping="Wrap" Visibility="Collapsed" Margin="0,4,0,0" />
+                    <TextBlock x:Name="SleepText" FontSize="12" Foreground="{StaticResource DimBrush}" Visibility="Collapsed" Margin="0,4,0,0" />
                 </StackPanel>
                 <Slider x:Name="Seek" Grid.Row="2" Margin="0,12,0,0" IsThumbToolTipEnabled="False" Foreground="{StaticResource AccentBrush}" />
                 <Grid Grid.Row="3" Margin="0,-8,0,0">
                     <TextBlock x:Name="PositionText" FontSize="12" Foreground="{StaticResource DimBrush}" />
                     <TextBlock x:Name="DurationText" FontSize="12" Foreground="{StaticResource DimBrush}" HorizontalAlignment="Right" />
                 </Grid>
-                <Grid Grid.Row="4" Margin="0,12,0,0" HorizontalAlignment="Center">
+                <Grid Grid.Row="4" Margin="0,8,0,0" HorizontalAlignment="Center">
                     <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="80" />
-                        <ColumnDefinition Width="96" />
-                        <ColumnDefinition Width="80" />
+                        <ColumnDefinition Width="52" />
+                        <ColumnDefinition Width="68" />
+                        <ColumnDefinition Width="92" />
+                        <ColumnDefinition Width="68" />
+                        <ColumnDefinition Width="52" />
                     </Grid.ColumnDefinitions>
-                    <Button Width="64" Height="64" Padding="0" Background="Transparent" HorizontalAlignment="Center" Click="OnPrevious">
+                    <Button Width="48" Height="48" Padding="0" Background="Transparent" HorizontalAlignment="Center" Click="OnShuffle">
+                        <SymbolIcon x:Name="ShuffleIcon" Symbol="Shuffle" />
+                    </Button>
+                    <Button Grid.Column="1" Width="60" Height="60" Padding="0" Background="Transparent" HorizontalAlignment="Center" Click="OnPrevious">
                         <SymbolIcon Symbol="Previous" />
                     </Button>
-                    <Grid Grid.Column="1">
+                    <Grid Grid.Column="2">
                         <Ellipse Width="72" Height="72" Fill="{StaticResource AccentBrush}" />
                         <ProgressRing x:Name="Ring" Width="84" Height="84" Foreground="White" />
                         <Button Width="72" Height="72" Padding="0" Background="Transparent" HorizontalAlignment="Center" Click="OnToggle">
-                            <SymbolIcon x:Name="PlayIcon" Symbol="Play" />
+                            <SymbolIcon x:Name="PlayIcon" Symbol="Play" Foreground="White" />
                         </Button>
                     </Grid>
-                    <Button Grid.Column="2" Width="64" Height="64" Padding="0" Background="Transparent" HorizontalAlignment="Center" Click="OnNext">
+                    <Button Grid.Column="3" Width="60" Height="60" Padding="0" Background="Transparent" HorizontalAlignment="Center" Click="OnNext">
                         <SymbolIcon Symbol="Next" />
+                    </Button>
+                    <Button Grid.Column="4" Width="48" Height="48" Padding="0" Background="Transparent" HorizontalAlignment="Center" Click="OnRepeat">
+                        <SymbolIcon x:Name="RepeatIcon" Symbol="RepeatAll" />
                     </Button>
                 </Grid>
             </Grid>
         </PivotItem>
         <PivotItem Header="up next" Margin="0">
-            <ListView x:Name="QueueList" IsItemClickEnabled="True" SelectionMode="Single" ItemClick="OnQueueClick" ItemTemplate="{StaticResource QueueRow}" />
+            <ListView x:Name="QueueList" IsItemClickEnabled="True" SelectionMode="Single" ItemClick="OnQueueClick" ItemTemplate="{StaticResource QueueRow}">
+                <ListView.ItemContainerStyle>
+                    <Style TargetType="ListViewItem">
+                        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                        <Setter Property="Padding" Value="16,0,4,0" />
+                    </Style>
+                </ListView.ItemContainerStyle>
+                <ListView.Footer>
+                    <StackPanel Margin="16,8,16,16">
+                        <TextBlock x:Name="QueueFootText" Foreground="{StaticResource DimBrush}" FontSize="13" HorizontalAlignment="Center" />
+                        <Button x:Name="QueueMoreButton" Content="Load more" HorizontalAlignment="Center" Margin="0,8,0,0" Visibility="Collapsed" Click="OnQueueMore" />
+                    </StackPanel>
+                </ListView.Footer>
+            </ListView>
         </PivotItem>
     </Pivot>
 </Page>

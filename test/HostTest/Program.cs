@@ -2,6 +2,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Newtonsoft.Json;
@@ -58,6 +59,27 @@ namespace HostTest
             var main = await DynamicEngine.CreateAsync(File.ReadAllText(Path.Combine(dist, "engine.js")), mainConfig, "engine");
             Console.WriteLine("engine.js backendVersion=" + await main.HealthCheckAsync() + " in " + (int)(DateTime.UtcNow - started).TotalMilliseconds + "ms");
 
+            if (mode == "cmd")
+            {
+                // cmd <command> [json args]: one feed command, a summary of what came back.
+                var cmdArgs = args.Length > 2 && args[2] != "-v" ? JObject.Parse(args[2]) : new JObject();
+                JToken answer;
+                try { answer = await main.JsonCommandAsync(args[1], cmdArgs); }
+                catch (Exception error) { Console.WriteLine("FAILED " + error.Message); return 0; }
+                File.WriteAllText(Path.Combine(data, "cmd.json"), answer.ToString(Formatting.Indented));
+                var cmdSections = answer["sections"] as JArray;
+                if (cmdSections == null) { string text = answer.ToString(Formatting.None); Console.WriteLine(text.Length > 1500 ? text.Substring(0, 1500) : text); return 0; }
+                Console.WriteLine("sections=" + cmdSections.Count + " continuation=" + ((string)answer["continuation"] != null) + " chips=" + ((answer["chips"] as JArray)?.Count ?? 0)
+                    + " tabs=" + ((answer["pageTabs"] as JArray)?.Count ?? 0) + " filters=" + ((answer["filterGroups"] as JArray)?.Count ?? 0) + " header=" + (answer["pageHeader"]?.ToString(Formatting.None) ?? ""));
+                foreach (var section in cmdSections)
+                {
+                    var items = section["items"] as JArray ?? new JArray();
+                    Console.WriteLine("  [" + (string)section["layout"] + "] " + (section["header"] != null && section["header"].Type == JTokenType.Object ? (string)section["header"]["title"] + " cta=" + (string)section["header"]["ctaDeeplink"] : "") + " (" + items.Count + ")");
+                    for (int i = 0; i < Math.Min(2, items.Count); i++)
+                        Console.WriteLine("      " + (string)items[i]["kind"] + " " + (string)items[i]["id"] + " | " + (string)items[i]["title"] + " | " + (string)items[i]["url"] + " | ch=" + (string)items[i]["channelUrl"]);
+                }
+                return 0;
+            }
             if (mode == "home" || mode == "search")
             {
                 JToken page = mode == "home"
@@ -103,6 +125,38 @@ namespace HostTest
                 Console.WriteLine(mse.Summary());
                 stop.Cancel();
                 try { await listening; } catch (Exception error) { Console.WriteLine("listen ended: " + error); }
+                await player.CloseAsync();
+            }
+            else if (mode == "download")
+            {
+                // download [id] [mp4a|opus]: the audio file through the SABR client, as the app's downloads do.
+                string videoId = args.Length > 1 ? args[1] : "dQw4w9WgXcQ";
+                string codec = args.Length > 2 && args[2] == "opus" ? "opus" : "mp4a";
+                var mse = new RecordingMse(Path.Combine(data, "mse"), Sink);
+                var playerConfig = new EngineConfig
+                {
+                    AppVersion = 41, Http = http, Log = log, Cookies = jar, Settings = settings,
+                    RemoteFeatures = key => null, Cache = cache, Main = () => main.Runtime, Mse = mse,
+                };
+                var player = await DynamicEngine.CreateAsync(File.ReadAllText(Path.Combine(dist, "player.js")), playerConfig, "player");
+                await PlayerShims.InstallAsync(player.Runtime, true);
+                await player.HealthCheckAsync();
+                await player.JsonCommandAsync("player/init", new JObject { ["width"] = 640, ["height"] = 360 });
+                started = DateTime.UtcNow;
+                var response = await player.JsonCommandAsync("player/playerResponse", new JObject { ["videoId"] = videoId });
+                Console.WriteLine("playerResponse in " + (int)(DateTime.UtcNow - started).TotalMilliseconds + "ms keys=" + string.Join(",", ((JObject)response).Properties().Select(p => p.Name)));
+                var minted = await player.JsonCommandAsync("player/mintPo", new JObject { ["videoId"] = videoId });
+                string token = (string)minted["contentPoToken"];
+                Console.WriteLine("mintPo tokenLen=" + (token ?? "").Length);
+                var spec = YMusic.Core.Media.SabrSpec.From(videoId, response, token);
+                foreach (var f in spec.Formats.Where(f => f.IsAudio)) Console.WriteLine("  audio itag=" + f.Itag + " " + f.MimeType + " len=" + f.ContentLength + " drc=" + f.IsDrc + " def=" + f.AudioIsDefault);
+                var audio = spec.PickAudio(codec, 2);
+                Console.WriteLine("picked itag=" + audio.Itag + " \"" + spec.Title + "\" by " + spec.Author);
+                string target = Path.Combine(data, videoId + (codec == "opus" ? ".webm" : ".m4a"));
+                started = DateTime.UtcNow;
+                using (var file = new FileStream(target, FileMode.Create, FileAccess.ReadWrite))
+                    await new YMusic.Core.Media.SabrSession(message => Console.WriteLine(message)).DownloadAsync(http, spec, audio, file, null, CancellationToken.None);
+                Console.WriteLine("downloaded " + new FileInfo(target).Length + " of " + audio.ContentLength + " bytes in " + (int)(DateTime.UtcNow - started).TotalMilliseconds + "ms -> " + target);
                 await player.CloseAsync();
             }
             await main.CloseAsync();

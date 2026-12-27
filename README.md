@@ -9,13 +9,22 @@ here is the host around them, written for UWP, and the interface.
 
 ## What works
 
-- Music home, explore, charts, search with suggestions, playlists, albums and artist pages.
-- Playback with a queue, a song's radio as "up next", seek, lock-screen and volume-flyout controls,
-  and background audio.
+- YouTube Music (home, explore, new releases, charts, library) and Discover (YouTube home, trending,
+  recommended, most played, account), with playlist, album, artist and channel pages.
+- Search over Music or YouTube, with suggestions, history and YouTube's filters.
+- Playback with a queue: shuffle, repeat, play next, add to queue, a radio that keeps extending,
+  sleep timer, speed, lock-screen controls and background audio.
+- Downloads: songs saved as `.m4a` in `Music\YMusic`, played from the file afterwards.
+- YouTube sign-in (Google's page in a web view, or an imported cookie export): library, likes,
+  playlists, subscriptions, comments.
+- Play again (recent queues), details and comments, sharing.
+- Themes and accent, content language and region, stable volume, segment skipping through the public
+  SponsorBlock service (hashed lookup).
 - Opus audio (YouTube's better stream), falling back to AAC by itself if the phone cannot decode it.
 
-Not done yet: video, sign-in and the personal library, downloads, lyrics and captions, and YMusic's
-other screens (history, settings, sleep timer, and so on).
+Not done yet: video playback, the local music library, captions, equalizer and pitch. Left out on
+purpose: Ymix, remote play, device linking, the YMusic account, donations and telemetry, which all
+depend on upstream's own server.
 
 ## Layout
 

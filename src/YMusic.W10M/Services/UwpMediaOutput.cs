@@ -167,6 +167,12 @@ namespace YMusic.W10M.Services
             Try(() => player.PlaybackSession.PlaybackRate = value);
         }
 
+        /// <summary>0..1: the player's loudness leveling (the phone's volume keys set the rest).</summary>
+        public void SetVolume(double value)
+        {
+            Try(() => player.Volume = Math.Max(0, Math.Min(1, value)));
+        }
+
         public void Reset()
         {
             MediaStreamSourceSampleRequestDeferral deferral;

@@ -45,5 +45,29 @@ namespace YMusic.W10M.Services
             get { object v; return app.Values.TryGetValue("verboseLog", out v) && v is bool && (bool)v; }
             set { app.Values["verboseLog"] = value; }
         }
+
+        // ---- the app's own values ----
+
+        public string AppString(string key, string fallback) { object v; return app.Values.TryGetValue(key, out v) && v is string ? (string)v : fallback; }
+        public bool AppBool(string key, bool fallback) { object v; return app.Values.TryGetValue(key, out v) && v is bool ? (bool)v : fallback; }
+        public double AppDouble(string key, double fallback) { object v; return app.Values.TryGetValue(key, out v) && v is double ? (double)v : fallback; }
+        public int AppInt(string key, int fallback) { object v; return app.Values.TryGetValue(key, out v) && v is int ? (int)v : fallback; }
+        public void AppSet(string key, object value) { if (value == null) app.Values.Remove(key); else app.Values[key] = value; }
+
+        public bool Shuffle { get { return AppBool("player.shuffle", false); } set { AppSet("player.shuffle", value); } }
+        /// <summary>None, All or One.</summary>
+        public string LoopMode { get { return AppString("player.loopMode", "None"); } set { AppSet("player.loopMode", value); } }
+        public double Speed { get { return AppDouble("player.speed", 1.0); } set { AppSet("player.speed", value); } }
+        public int SleepMinutes { get { return AppInt("playback.sleepTimerMinutes", 30); } set { AppSet("playback.sleepTimerMinutes", value); } }
+        public bool SponsorBlock { get { return AppBool("playback.sponsorBlock", true); } set { AppSet("playback.sponsorBlock", value); } }
+        /// <summary>dark, light or amoled.</summary>
+        public string Theme { get { return AppString("app.theme", "dark"); } set { AppSet("app.theme", value); } }
+        /// <summary>RRGGBB, empty for the default.</summary>
+        public string Accent { get { return AppString("theme.accent", ""); } set { AppSet("theme.accent", value); } }
+        public string LastSection { get { return AppString("nav.lastSection", "ytmusic"); } set { AppSet("nav.lastSection", value); } }
+
+        // The engine reads these two itself, through the settings protocol.
+        public bool StableVolume { get { return GetBoolean("playback.stableVolume", true); } set { Set("playback.stableVolume", value); } }
+        public string UiLanguage { get { return GetString("app.uiLanguage", ""); } set { Set("app.uiLanguage", value); } }
     }
 }

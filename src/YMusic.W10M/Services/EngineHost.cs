@@ -117,6 +117,32 @@ namespace YMusic.W10M.Services
             }
         }
 
+        /// <summary>Throws the player page away; the next <see cref="PlayerAsync"/> starts a new one (a new YouTube session).</summary>
+        public async Task ResetPlayerAsync()
+        {
+            Task<DynamicEngine> old;
+            lock (gate) { old = playerTask; playerTask = null; }
+            if (old == null) return;
+            try { var engine = await old.ConfigureAwait(false); await engine.CloseAsync().ConfigureAwait(false); }
+            catch (Exception) { }
+        }
+
+        /// <summary>Restarts both engines, for a change of account or language that pages cached in memory would hide.</summary>
+        public async Task ResetAllAsync()
+        {
+            await ResetPlayerAsync().ConfigureAwait(false);
+            Task<DynamicEngine> old;
+            lock (gate) { old = mainTask; mainTask = null; }
+            if (old == null) return;
+            try { var engine = await old.ConfigureAwait(false); await engine.CloseAsync().ConfigureAwait(false); }
+            catch (Exception) { }
+        }
+
+        public CookieJar Cookies { get { lock (gate) EnsureShared(); return jar; } }
+        public IHttpBackend Http { get { lock (gate) EnsureShared(); return http; } }
+        /// <summary>Whether the player page has been asked for at all (it is slow to start, so nothing should start it just to stop it).</summary>
+        public bool PlayerStarted { get { lock (gate) return playerTask != null; } }
+
         /// <summary>One feed command on the main engine.</summary>
         public async Task<JToken> FeedAsync(string command, JObject args)
         {

@@ -4,48 +4,140 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:views="using:YMusic.W10M.Views"
     Background="{StaticResource PageBrush}">
-    <Grid Background="{StaticResource PageBrush}">
-        <Grid.RowDefinitions>
-            <RowDefinition Height="*" />
-            <RowDefinition Height="Auto" />
-        </Grid.RowDefinitions>
-        <Pivot x:Name="Tabs" SelectionChanged="OnTabChanged">
-            <PivotItem Header="home" Margin="0">
-                <views:FeedView x:Name="HomeFeed" />
-            </PivotItem>
-            <PivotItem Header="explore" Margin="0">
-                <views:FeedView x:Name="ExploreFeed" />
-            </PivotItem>
-            <PivotItem Header="charts" Margin="0">
-                <views:FeedView x:Name="ChartsFeed" />
-            </PivotItem>
-            <PivotItem Header="search" Margin="0">
-                <Grid>
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="*" />
-                    </Grid.RowDefinitions>
-                    <AutoSuggestBox x:Name="SearchBox" Margin="12,4,12,8" PlaceholderText="Songs, artists, albums" QueryIcon="Find"
-                                    TextChanged="OnSearchTextChanged" QuerySubmitted="OnSearchSubmitted" />
-                    <views:FeedView x:Name="SearchFeed" Grid.Row="1" />
-                </Grid>
-            </PivotItem>
-            <PivotItem Header="about" Margin="0">
-                <ScrollViewer>
-                    <StackPanel Margin="16,8,16,16">
-                        <TextBlock Text="YMusic for Windows 10 Mobile" FontSize="20" FontWeight="SemiBold" />
-                        <TextBlock x:Name="VersionText" Foreground="{StaticResource DimBrush}" Margin="0,2,0,12" />
-                        <TextBlock TextWrapping="Wrap" Foreground="{StaticResource DimBrush}">
-                            An unofficial port of YMusic (github.com/ymusic-io/YMusicV4) and not made or endorsed by its authors.
-                            It runs YMusic's own engine; the Windows host and this interface are new. Licensed under the GNU GPL, version 3.
-                        </TextBlock>
-                        <ToggleSwitch x:Name="OpusSwitch" Header="Opus audio (better quality; turns itself off if this phone cannot decode it)" Margin="0,20,0,0" Toggled="OnOpusToggled" />
-                        <ToggleSwitch x:Name="VerboseSwitch" Header="Detailed log" Margin="0,8,0,0" Toggled="OnVerboseToggled" />
-                        <Button Content="View log" Margin="0,12,0,0" Click="OnViewLog" />
-                    </StackPanel>
-                </ScrollViewer>
-            </PivotItem>
-        </Pivot>
-        <views:MiniPlayer Grid.Row="1" />
-    </Grid>
+    <Page.Resources>
+        <DataTemplate x:Key="SessionRow">
+            <Grid Height="68">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="60" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <Border Width="56" Height="56" HorizontalAlignment="Left" CornerRadius="4" Background="{StaticResource ArtBrush}">
+                    <Border CornerRadius="4">
+                        <Border.Background>
+                            <ImageBrush Stretch="UniformToFill">
+                                <ImageBrush.ImageSource>
+                                    <BitmapImage UriSource="{Binding Thumb}" DecodePixelWidth="112" DecodePixelType="Logical" />
+                                </ImageBrush.ImageSource>
+                            </ImageBrush>
+                        </Border.Background>
+                    </Border>
+                </Border>
+                <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="8,0,8,0">
+                    <TextBlock Text="{Binding Title}" FontSize="15" MaxLines="1" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Text="{Binding Line}" FontSize="12" Foreground="{StaticResource DimBrush}" MaxLines="1" TextTrimming="CharacterEllipsis" />
+                </StackPanel>
+                <Button Grid.Column="2" Width="36" Height="48" Padding="0" Background="Transparent" BorderThickness="0" Click="OnSessionMore">
+                    <SymbolIcon Symbol="More" />
+                </Button>
+            </Grid>
+        </DataTemplate>
+        <DataTemplate x:Key="DownloadRow">
+            <Grid Height="68">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="60" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <Border Width="56" Height="56" HorizontalAlignment="Left" CornerRadius="4" Background="{StaticResource ArtBrush}">
+                    <Border CornerRadius="4">
+                        <Border.Background>
+                            <ImageBrush Stretch="UniformToFill">
+                                <ImageBrush.ImageSource>
+                                    <BitmapImage UriSource="{Binding Thumb}" DecodePixelWidth="112" DecodePixelType="Logical" />
+                                </ImageBrush.ImageSource>
+                            </ImageBrush>
+                        </Border.Background>
+                    </Border>
+                </Border>
+                <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="8,0,8,0">
+                    <TextBlock Text="{Binding Title}" FontSize="15" MaxLines="1" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Text="{Binding Line}" FontSize="12" Foreground="{StaticResource DimBrush}" MaxLines="1" TextTrimming="CharacterEllipsis" />
+                    <ProgressBar Value="{Binding Percent}" Maximum="100" Height="3" Margin="0,4,0,0" Visibility="{Binding BarVisibility}" Foreground="{StaticResource AccentBrush}" />
+                </StackPanel>
+                <Button Grid.Column="2" Width="36" Height="48" Padding="0" Background="Transparent" BorderThickness="0" Click="OnDownloadMore">
+                    <SymbolIcon Symbol="More" />
+                </Button>
+            </Grid>
+        </DataTemplate>
+    </Page.Resources>
+    <SplitView x:Name="Shell" DisplayMode="Overlay" OpenPaneLength="260" PaneBackground="{StaticResource PanelBrush}">
+        <SplitView.Pane>
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+                <StackPanel Margin="16,16,16,12" Tapped="OnAccountTapped" Background="Transparent">
+                    <TextBlock Text="YMusic" FontSize="22" FontWeight="SemiBold" />
+                    <TextBlock x:Name="AccountLine" FontSize="13" Foreground="{StaticResource DimBrush}" Text="Not signed in" TextTrimming="CharacterEllipsis" />
+                </StackPanel>
+                <ListView x:Name="SectionList" Grid.Row="1" IsItemClickEnabled="True" SelectionMode="Single" ItemClick="OnSectionClick">
+                    <ListViewItem Tag="ytmusic"><StackPanel Orientation="Horizontal"><SymbolIcon Symbol="Audio" /><TextBlock Text="YouTube Music" Margin="16,0,0,0" /></StackPanel></ListViewItem>
+                    <ListViewItem Tag="discover"><StackPanel Orientation="Horizontal"><SymbolIcon Symbol="Video" /><TextBlock Text="Discover" Margin="16,0,0,0" /></StackPanel></ListViewItem>
+                    <ListViewItem Tag="play_again"><StackPanel Orientation="Horizontal"><SymbolIcon Symbol="Clock" /><TextBlock Text="Play again" Margin="16,0,0,0" /></StackPanel></ListViewItem>
+                    <ListViewItem Tag="downloads"><StackPanel Orientation="Horizontal"><SymbolIcon Symbol="Download" /><TextBlock Text="Downloads" Margin="16,0,0,0" /></StackPanel></ListViewItem>
+                    <ListViewItem Tag="settings"><StackPanel Orientation="Horizontal"><SymbolIcon Symbol="Setting" /><TextBlock Text="Settings" Margin="16,0,0,0" /></StackPanel></ListViewItem>
+                </ListView>
+            </Grid>
+        </SplitView.Pane>
+        <Grid Background="{StaticResource PageBrush}">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+            <Grid Height="48" Background="{StaticResource PanelBrush}">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <Button Width="48" Height="48" Padding="0" Background="Transparent" Click="OnMenu">
+                    <FontIcon FontFamily="Segoe MDL2 Assets" Glyph="&#xE700;" />
+                </Button>
+                <TextBlock x:Name="SectionTitle" Grid.Column="1" FontSize="18" FontWeight="SemiBold" VerticalAlignment="Center" Margin="8,0,0,0" />
+                <Button Grid.Column="2" Width="48" Height="48" Padding="0" Background="Transparent" Click="OnSearch">
+                    <SymbolIcon Symbol="Find" />
+                </Button>
+            </Grid>
+            <Pivot x:Name="MusicTabs" Grid.Row="1" SelectionChanged="OnTabChanged" />
+            <Pivot x:Name="DiscoverTabs" Grid.Row="1" SelectionChanged="OnTabChanged" Visibility="Collapsed" />
+            <Grid x:Name="PlayAgainPanel" Grid.Row="1" Visibility="Collapsed">
+                <ListView x:Name="SessionList" IsItemClickEnabled="True" SelectionMode="None" ItemClick="OnSessionClick" ItemTemplate="{StaticResource SessionRow}">
+                    <ListView.ItemContainerStyle>
+                        <Style TargetType="ListViewItem">
+                            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                            <Setter Property="Padding" Value="12,0,4,0" />
+                        </Style>
+                    </ListView.ItemContainerStyle>
+                </ListView>
+                <TextBlock x:Name="SessionEmpty" Text="Queues you play show up here, ready to pick up where you stopped." TextWrapping="Wrap" TextAlignment="Center"
+                           Margin="24" VerticalAlignment="Center" Foreground="{StaticResource DimBrush}" Visibility="Collapsed" />
+            </Grid>
+            <Grid x:Name="DownloadsPanel" Grid.Row="1" Visibility="Collapsed">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+                <StackPanel Orientation="Horizontal" Margin="8,6,8,2">
+                    <Button Content="Play all" Margin="4,0" Click="OnDownloadsPlay" />
+                    <Button Content="Shuffle" Margin="4,0" Click="OnDownloadsShuffle" />
+                    <Button Content="Resume all" Margin="4,0" Click="OnDownloadsResume" />
+                </StackPanel>
+                <ListView x:Name="DownloadList" Grid.Row="1" IsItemClickEnabled="True" SelectionMode="None" ItemClick="OnDownloadClick" ItemTemplate="{StaticResource DownloadRow}">
+                    <ListView.ItemContainerStyle>
+                        <Style TargetType="ListViewItem">
+                            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                            <Setter Property="Padding" Value="12,0,4,0" />
+                        </Style>
+                    </ListView.ItemContainerStyle>
+                </ListView>
+                <TextBlock x:Name="DownloadsEmpty" Grid.Row="1" Text="Nothing downloaded yet. Use Download in a song's menu; songs are saved to Music\YMusic on this phone." TextWrapping="Wrap" TextAlignment="Center"
+                           Margin="24" VerticalAlignment="Center" Foreground="{StaticResource DimBrush}" Visibility="Collapsed" />
+            </Grid>
+            <views:SettingsView x:Name="SettingsPanel" Grid.Row="1" Visibility="Collapsed" />
+            <views:MiniPlayer Grid.Row="2" />
+        </Grid>
+    </SplitView>
 </Page>
