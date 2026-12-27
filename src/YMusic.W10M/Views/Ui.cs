@@ -1,6 +1,11 @@
 // YMusic for Windows 10 Mobile (unofficial port of YMusicV4, GPL-3.0).
 // Small shared pieces: navigation, the bottom notice, sharing, and the theme.
 using System;
+using System.Collections.Generic;
+using System.Threading.Tasks;
+using Windows.Graphics.Imaging;
+using Windows.Storage.Streams;
+using Windows.UI.Xaml.Media.Imaging;
 using Windows.ApplicationModel.DataTransfer;
 using Windows.Foundation.Metadata;
 using Windows.UI;
@@ -93,6 +98,74 @@ namespace YMusic.W10M.Views
 
         public static string ShareLinkFor(FeedItem item) { return item == null ? "" : item.ShareLink; }
 
+        // ---- color taken from cover art ----
+
+        private static readonly Dictionary<string, Color> tints = new Dictionary<string, Color>();
+
+        /// <summary>The cover's leading color, toned to sit behind text in the current theme; null when it cannot be read.</summary>
+        public static async Task<Color?> TintAsync(string url)
+        {
+            if (string.IsNullOrEmpty(url)) return null;
+            Color known;
+            if (tints.TryGetValue(url, out known)) return Tone(known);
+            try
+            {
+                Uri uri;
+                if (!Uri.TryCreate(url, UriKind.Absolute, out uri) || !uri.Scheme.StartsWith("http")) return null;
+                using (var stream = await RandomAccessStreamReference.CreateFromUri(uri).OpenReadAsync())
+                {
+                    var decoder = await BitmapDecoder.CreateAsync(stream);
+                    var transform = new BitmapTransform { ScaledWidth = 8, ScaledHeight = 8, InterpolationMode = BitmapInterpolationMode.Fant };
+                    var data = await decoder.GetPixelDataAsync(BitmapPixelFormat.Bgra8, BitmapAlphaMode.Ignore, transform, ExifOrientationMode.IgnoreExifOrientation, ColorManagementMode.DoNotColorManage);
+                    byte[] pixels = data.DetachPixelData();
+                    // Colorful pixels count for more, so a cover with one strong color on gray reads as that color.
+                    double r = 0, g = 0, b = 0, total = 0;
+                    for (int i = 0; i + 3 < pixels.Length; i += 4)
+                    {
+                        int pb = pixels[i], pg = pixels[i + 1], pr = pixels[i + 2];
+                        int spread = Math.Max(pr, Math.Max(pg, pb)) - Math.Min(pr, Math.Min(pg, pb));
+                        double weight = 12 + spread;
+                        r += pr * weight; g += pg * weight; b += pb * weight; total += weight;
+                    }
+                    if (total <= 0) return null;
+                    known = Color.FromArgb(255, (byte)(r / total), (byte)(g / total), (byte)(b / total));
+                }
+                if (tints.Count > 200) tints.Clear();
+                tints[url] = known;
+                return Tone(known);
+            }
+            catch (Exception) { return null; }
+        }
+
+        private static Color Tone(Color color)
+        {
+            if (AppSettings.Instance.Theme == "light")
+                return Color.FromArgb(255, (byte)(color.R + (255 - color.R) * 0.62), (byte)(color.G + (255 - color.G) * 0.62), (byte)(color.B + (255 - color.B) * 0.62));
+            double peak = Math.Max(1, (int)Math.Max(color.R, Math.Max(color.G, color.B)));
+            double scale = 118 / peak;
+            return Color.FromArgb(255, (byte)Math.Min(255, color.R * scale), (byte)Math.Min(255, color.G * scale), (byte)Math.Min(255, color.B * scale));
+        }
+
+        /// <summary>A wash of the cover's color fading into the page; the plain page color when there is none.</summary>
+        public static Brush Backdrop(Color? tint, bool sideways = false, string into = "PageBrush")
+        {
+            var page = ((SolidColorBrush)Brush(into)).Color;
+            if (tint == null) return new SolidColorBrush(page);
+            var brush = new LinearGradientBrush { StartPoint = new Windows.Foundation.Point(0, 0), EndPoint = sideways ? new Windows.Foundation.Point(1, 0) : new Windows.Foundation.Point(0, 1) };
+            brush.GradientStops.Add(new GradientStop { Color = tint.Value, Offset = 0 });
+            brush.GradientStops.Add(new GradientStop { Color = page, Offset = sideways ? 0.85 : 1 });
+            return brush;
+        }
+
+        public static ImageSource Picture(string url, int width)
+        {
+            Uri uri;
+            if (string.IsNullOrEmpty(url) || !Uri.TryCreate(url, UriKind.Absolute, out uri)) return null;
+            return new BitmapImage(uri) { DecodePixelWidth = width, DecodePixelType = DecodePixelType.Logical };
+        }
+
+        public static Style Look(string key) { return (Style)Application.Current.Resources[key]; }
+
         // ---- theme ----
 
         public const string DefaultAccent = "FF4E6B";
@@ -120,16 +193,19 @@ namespace YMusic.W10M.Views
         {
             string theme = AppSettings.Instance.Theme;
             bool light = theme == "light";
-            Color page, panel, dim, art;
-            if (light) { page = Hex("F6F6F8", Colors.White); panel = Hex("E6E6EC", Colors.White); dim = Hex("5E5E6C", Colors.Gray); art = Hex("D4D4DE", Colors.Gray); }
-            else if (theme == "amoled") { page = Colors.Black; panel = Hex("101014", Colors.Black); dim = Hex("9A9AA8", Colors.Gray); art = Hex("1E1E26", Colors.Black); }
-            else { page = Hex("16161C", Colors.Black); panel = Hex("22222B", Colors.Black); dim = Hex("9A9AA8", Colors.Gray); art = Hex("2E2E3A", Colors.Black); }
+            Color page, panel, dim, art, chip;
+            if (light) { page = Hex("F6F6F8", Colors.White); panel = Hex("E6E6EC", Colors.White); dim = Hex("5E5E6C", Colors.Gray); art = Hex("D4D4DE", Colors.Gray); chip = Hex("DADAE4", Colors.Gray); }
+            else if (theme == "amoled") { page = Colors.Black; panel = Hex("101014", Colors.Black); dim = Hex("9A9AA8", Colors.Gray); art = Hex("1E1E26", Colors.Black); chip = Hex("1C1C24", Colors.Black); }
+            else { page = Hex("16161C", Colors.Black); panel = Hex("22222B", Colors.Black); dim = Hex("9A9AA8", Colors.Gray); art = Hex("2E2E3A", Colors.Black); chip = Hex("2B2B36", Colors.Black); }
             Paint("PageBrush", page);
             Paint("PanelBrush", panel);
             Paint("DimBrush", dim);
             Paint("ArtBrush", art);
+            Paint("ChipBrush", chip);
             string accent = AppSettings.Instance.Accent;
-            Paint("AccentBrush", Hex(string.IsNullOrEmpty(accent) ? DefaultAccent : accent, Hex(DefaultAccent, Colors.Red)));
+            var accentColor = Hex(string.IsNullOrEmpty(accent) ? DefaultAccent : accent, Hex(DefaultAccent, Colors.Red));
+            foreach (string key in new[] { "AccentBrush", "SystemControlHighlightAccentBrush", "SystemControlForegroundAccentBrush", "SystemControlBackgroundAccentBrush", "SystemControlHighlightListAccentLowBrush", "SystemControlHighlightListAccentMediumBrush", "SystemControlHighlightListAccentHighBrush" })
+                Paint(key, accentColor);
             var frame = Frame;
             if (frame != null) frame.RequestedTheme = light ? ElementTheme.Light : ElementTheme.Dark;
             if (ApiInformation.IsTypePresent("Windows.UI.ViewManagement.StatusBar"))

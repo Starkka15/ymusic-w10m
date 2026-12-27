@@ -78,7 +78,8 @@ namespace YMusic.W10M.Views
             {
                 shownThumb = thumb;
                 Uri uri;
-                Art.Source = !string.IsNullOrEmpty(thumb) && Uri.TryCreate(thumb, UriKind.Absolute, out uri)
+                var wash = ShowBackdropAsync(thumb);
+                Art.ImageSource = !string.IsNullOrEmpty(thumb) && Uri.TryCreate(thumb, UriKind.Absolute, out uri)
                     ? new BitmapImage(uri) { DecodePixelWidth = 640 } : null;
             }
             Ring.IsActive = player.Busy;
@@ -252,6 +253,19 @@ namespace YMusic.W10M.Views
             if (track == null) return;
             string query = (track.Subtitle + " " + track.Title + " lyrics").Trim();
             await Windows.System.Launcher.LaunchUriAsync(new Uri("https://www.google.com/search?q=" + Uri.EscapeDataString(query)));
+        }
+
+        private async Task ShowBackdropAsync(string thumb)
+        {
+            var tint = await Ui.TintAsync(thumb);
+            if (thumb == shownThumb) Backdrop.Fill = Ui.Backdrop(tint);
+        }
+
+        // The cover stays square and as large as the space above the controls allows.
+        private void OnArtHostSized(object sender, SizeChangedEventArgs e)
+        {
+            double side = Math.Max(0, Math.Min(Math.Min(e.NewSize.Width, e.NewSize.Height), 360));
+            ArtFrame.Width = ArtFrame.Height = side;
         }
 
         private void OnDownload(object sender, RoutedEventArgs e)

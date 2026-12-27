@@ -69,8 +69,14 @@
                     <RowDefinition Height="*" />
                 </Grid.RowDefinitions>
                 <StackPanel Margin="16,16,16,12" Tapped="OnAccountTapped" Background="Transparent">
-                    <TextBlock Text="YMusic" FontSize="22" FontWeight="SemiBold" />
-                    <TextBlock x:Name="AccountLine" FontSize="13" Foreground="{StaticResource DimBrush}" Text="Not signed in" TextTrimming="CharacterEllipsis" />
+                    <StackPanel Orientation="Horizontal">
+                        <Grid Width="34" Height="34" Margin="0,0,10,0">
+                            <Ellipse Fill="{StaticResource AccentBrush}" />
+                            <FontIcon FontFamily="Segoe MDL2 Assets" Glyph="&#xE8D6;" FontSize="16" Foreground="White" />
+                        </Grid>
+                        <TextBlock Text="YMusic" FontSize="22" FontWeight="Bold" VerticalAlignment="Center" />
+                    </StackPanel>
+                    <TextBlock x:Name="AccountLine" FontSize="13" Margin="0,8,0,0" Foreground="{StaticResource DimBrush}" Text="Not signed in" TextTrimming="CharacterEllipsis" />
                 </StackPanel>
                 <ListView x:Name="SectionList" Grid.Row="1" IsItemClickEnabled="True" SelectionMode="Single" ItemClick="OnSectionClick">
                     <ListViewItem Tag="ytmusic"><StackPanel Orientation="Horizontal"><SymbolIcon Symbol="Audio" /><TextBlock Text="YouTube Music" Margin="16,0,0,0" /></StackPanel></ListViewItem>
@@ -87,17 +93,17 @@
                 <RowDefinition Height="*" />
                 <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
-            <Grid Height="48" Background="{StaticResource PanelBrush}">
+            <Grid Height="48" Background="{StaticResource PageBrush}">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
-                <Button Width="48" Height="48" Padding="0" Background="Transparent" Click="OnMenu">
+                <Button Style="{StaticResource Round}" Click="OnMenu">
                     <FontIcon FontFamily="Segoe MDL2 Assets" Glyph="&#xE700;" />
                 </Button>
-                <TextBlock x:Name="SectionTitle" Grid.Column="1" FontSize="18" FontWeight="SemiBold" VerticalAlignment="Center" Margin="8,0,0,0" />
-                <Button Grid.Column="2" Width="48" Height="48" Padding="0" Background="Transparent" Click="OnSearch">
+                <TextBlock x:Name="SectionTitle" Grid.Column="1" FontSize="20" FontWeight="Bold" VerticalAlignment="Center" Margin="8,0,0,0" />
+                <Button Grid.Column="2" Style="{StaticResource Round}" Click="OnSearch">
                     <SymbolIcon Symbol="Find" />
                 </Button>
             </Grid>
@@ -121,9 +127,9 @@
                     <RowDefinition Height="*" />
                 </Grid.RowDefinitions>
                 <StackPanel Orientation="Horizontal" Margin="8,6,8,2">
-                    <Button Content="Play all" Margin="4,0" Click="OnDownloadsPlay" />
-                    <Button Content="Shuffle" Margin="4,0" Click="OnDownloadsShuffle" />
-                    <Button Content="Resume all" Margin="4,0" Click="OnDownloadsResume" />
+                    <Button Content="Play all" Style="{StaticResource PrimaryPill}" Margin="4,0" Click="OnDownloadsPlay" />
+                    <Button Content="Shuffle" Style="{StaticResource Pill}" Margin="4,0" Click="OnDownloadsShuffle" />
+                    <Button Content="Resume all" Style="{StaticResource Pill}" Margin="4,0" Click="OnDownloadsResume" />
                 </StackPanel>
                 <ListView x:Name="DownloadList" Grid.Row="1" IsItemClickEnabled="True" SelectionMode="None" ItemClick="OnDownloadClick" ItemTemplate="{StaticResource DownloadRow}">
                     <ListView.ItemContainerStyle>

@@ -5,16 +5,28 @@
     Background="{StaticResource PageBrush}">
     <Page.Resources>
         <DataTemplate x:Key="QueueRow">
-            <Grid Height="52">
+            <Grid Height="56">
                 <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="52" />
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
-                <StackPanel VerticalAlignment="Center">
+                <Border Width="40" Height="40" HorizontalAlignment="Left" CornerRadius="4" Background="{StaticResource ArtBrush}">
+                    <Border CornerRadius="4">
+                        <Border.Background>
+                            <ImageBrush Stretch="UniformToFill">
+                                <ImageBrush.ImageSource>
+                                    <BitmapImage UriSource="{Binding Thumb}" DecodePixelWidth="80" DecodePixelType="Logical" />
+                                </ImageBrush.ImageSource>
+                            </ImageBrush>
+                        </Border.Background>
+                    </Border>
+                </Border>
+                <StackPanel Grid.Column="1" VerticalAlignment="Center">
                     <TextBlock Text="{Binding Title}" FontSize="15" MaxLines="1" TextTrimming="CharacterEllipsis" />
                     <TextBlock Text="{Binding Subtitle}" FontSize="12" Foreground="{StaticResource DimBrush}" MaxLines="1" TextTrimming="CharacterEllipsis" />
                 </StackPanel>
-                <Button Grid.Column="1" Width="40" Height="48" Padding="0" Background="Transparent" BorderThickness="0" Click="OnQueueRowMore">
+                <Button Grid.Column="2" Style="{StaticResource Round}" Width="40" Click="OnQueueRowMore">
                     <SymbolIcon Symbol="More" />
                 </Button>
             </Grid>
@@ -38,7 +50,9 @@
             </CommandBar.SecondaryCommands>
         </CommandBar>
     </Page.BottomAppBar>
-    <Pivot x:Name="Tabs" Background="{StaticResource PageBrush}">
+    <Grid>
+        <Rectangle x:Name="Backdrop" Fill="{StaticResource PageBrush}" />
+    <Pivot x:Name="Tabs" Background="Transparent">
         <PivotItem Header="now playing" Margin="0">
             <Grid Margin="24,0,24,8">
                 <Grid.RowDefinitions>
@@ -48,11 +62,17 @@
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
-                <Border CornerRadius="8" Background="{StaticResource ArtBrush}" MaxWidth="320" MaxHeight="320" VerticalAlignment="Center" Margin="0,8,0,8">
-                    <Image x:Name="Art" Stretch="UniformToFill" />
-                </Border>
+                <Grid x:Name="ArtHost" Margin="0,8,0,8" SizeChanged="OnArtHostSized">
+                    <Border x:Name="ArtFrame" CornerRadius="12" Background="{StaticResource ArtBrush}" HorizontalAlignment="Center" VerticalAlignment="Center">
+                        <Border CornerRadius="12">
+                            <Border.Background>
+                                <ImageBrush x:Name="Art" Stretch="UniformToFill" />
+                            </Border.Background>
+                        </Border>
+                    </Border>
+                </Grid>
                 <StackPanel Grid.Row="1" Margin="0,8,0,0">
-                    <TextBlock x:Name="TitleText" FontSize="22" FontWeight="SemiBold" MaxLines="2" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" />
+                    <TextBlock x:Name="TitleText" FontSize="24" FontWeight="Bold" MaxLines="2" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" />
                     <TextBlock x:Name="SubtitleText" FontSize="15" Foreground="{StaticResource DimBrush}" MaxLines="1" TextTrimming="CharacterEllipsis" Tapped="OnArtistTapped" />
                     <TextBlock x:Name="ErrorText" FontSize="13" Foreground="{StaticResource AccentBrush}" TextWrapping="Wrap" Visibility="Collapsed" Margin="0,4,0,0" />
                     <TextBlock x:Name="SleepText" FontSize="12" Foreground="{StaticResource DimBrush}" Visibility="Collapsed" Margin="0,4,0,0" />
@@ -70,23 +90,23 @@
                         <ColumnDefinition Width="68" />
                         <ColumnDefinition Width="52" />
                     </Grid.ColumnDefinitions>
-                    <Button Width="48" Height="48" Padding="0" Background="Transparent" HorizontalAlignment="Center" Click="OnShuffle">
+                    <Button Style="{StaticResource Round}" HorizontalAlignment="Center" Click="OnShuffle">
                         <SymbolIcon x:Name="ShuffleIcon" Symbol="Shuffle" />
                     </Button>
-                    <Button Grid.Column="1" Width="60" Height="60" Padding="0" Background="Transparent" HorizontalAlignment="Center" Click="OnPrevious">
+                    <Button Grid.Column="1" Style="{StaticResource Round}" Width="60" Height="60" HorizontalAlignment="Center" Click="OnPrevious">
                         <SymbolIcon Symbol="Previous" />
                     </Button>
                     <Grid Grid.Column="2">
                         <Ellipse Width="72" Height="72" Fill="{StaticResource AccentBrush}" />
                         <ProgressRing x:Name="Ring" Width="84" Height="84" Foreground="White" />
-                        <Button Width="72" Height="72" Padding="0" Background="Transparent" HorizontalAlignment="Center" Click="OnToggle">
+                        <Button Style="{StaticResource Round}" Width="72" Height="72" HorizontalAlignment="Center" Click="OnToggle">
                             <SymbolIcon x:Name="PlayIcon" Symbol="Play" Foreground="White" />
                         </Button>
                     </Grid>
-                    <Button Grid.Column="3" Width="60" Height="60" Padding="0" Background="Transparent" HorizontalAlignment="Center" Click="OnNext">
+                    <Button Grid.Column="3" Style="{StaticResource Round}" Width="60" Height="60" HorizontalAlignment="Center" Click="OnNext">
                         <SymbolIcon Symbol="Next" />
                     </Button>
-                    <Button Grid.Column="4" Width="48" Height="48" Padding="0" Background="Transparent" HorizontalAlignment="Center" Click="OnRepeat">
+                    <Button Grid.Column="4" Style="{StaticResource Round}" HorizontalAlignment="Center" Click="OnRepeat">
                         <SymbolIcon x:Name="RepeatIcon" Symbol="RepeatAll" />
                     </Button>
                 </Grid>
@@ -103,10 +123,11 @@
                 <ListView.Footer>
                     <StackPanel Margin="16,8,16,16">
                         <TextBlock x:Name="QueueFootText" Foreground="{StaticResource DimBrush}" FontSize="13" HorizontalAlignment="Center" />
-                        <Button x:Name="QueueMoreButton" Content="Load more" HorizontalAlignment="Center" Margin="0,8,0,0" Visibility="Collapsed" Click="OnQueueMore" />
+                        <Button x:Name="QueueMoreButton" Style="{StaticResource Pill}" Content="Load more" HorizontalAlignment="Center" Margin="0,8,0,0" Visibility="Collapsed" Click="OnQueueMore" />
                     </StackPanel>
                 </ListView.Footer>
             </ListView>
         </PivotItem>
     </Pivot>
+    </Grid>
 </Page>

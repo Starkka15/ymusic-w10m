@@ -26,6 +26,12 @@ namespace YMusic.W10M.Views
 
         private void OnChanged(object sender, PropertyChangedEventArgs e) { Refresh(); }
 
+        private async System.Threading.Tasks.Task ShowWashAsync(string thumb)
+        {
+            var tint = await Ui.TintAsync(thumb);
+            if (thumb == shownThumb) Bar.Background = Ui.Backdrop(tint, true, "PanelBrush");
+        }
+
         private void Refresh()
         {
             var player = PlayerService.Instance;
@@ -38,7 +44,8 @@ namespace YMusic.W10M.Views
             {
                 shownThumb = track.Thumb;
                 Uri uri;
-                Art.Source = !string.IsNullOrEmpty(shownThumb) && Uri.TryCreate(shownThumb, UriKind.Absolute, out uri)
+                var wash = ShowWashAsync(shownThumb);
+                Art.ImageSource = !string.IsNullOrEmpty(shownThumb) && Uri.TryCreate(shownThumb, UriKind.Absolute, out uri)
                     ? new BitmapImage(uri) { DecodePixelWidth = 88, DecodePixelType = DecodePixelType.Logical } : null;
             }
             Ring.IsActive = player.Busy;

@@ -29,6 +29,7 @@ namespace YMusic.W10M.Views
             page = null;
             TitleText.Text = target.Title ?? "";
             SubtitleText.Visibility = Visibility.Collapsed;
+            ShowCover(target.Thumb, target.Url.StartsWith("/channel") || target.Url.Contains("browse?id=UC"));
             PlayButton.Visibility = ShuffleButton.Visibility = QueueButton.Visibility = DownloadButton.Visibility = SubscribeButton.Visibility = SaveButton.Visibility = Visibility.Collapsed;
             bool list = target.Url.StartsWith("/playlist") || target.Url.StartsWith("/ytmusic/browse");
             Feed.SourceUrl = target.Url.StartsWith("/playlist") ? target.Url : null;
@@ -47,6 +48,19 @@ namespace YMusic.W10M.Views
             bool tracks = Feed.Tracks.Count > 1;
             PlayButton.Visibility = ShuffleButton.Visibility = QueueButton.Visibility = DownloadButton.Visibility = tracks ? Visibility.Visible : Visibility.Collapsed;
             ShowFollowState();
+        }
+
+        // The picture of the card that led here, and a wash of its color behind the header.
+        private async void ShowCover(string thumb, bool round)
+        {
+            var picture = Ui.Picture(thumb, 184);
+            CoverFrame.Visibility = picture != null ? Visibility.Visible : Visibility.Collapsed;
+            CoverFrame.CornerRadius = CoverFace.CornerRadius = new CornerRadius(round ? 46 : 8);
+            Cover.ImageSource = picture;
+            Backdrop.Fill = Ui.Brush("PageBrush");
+            var shown = target;
+            var tint = await Ui.TintAsync(thumb);
+            if (shown == target) Backdrop.Fill = Ui.Backdrop(tint);
         }
 
         private void ShowFollowState()

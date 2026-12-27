@@ -11,6 +11,65 @@
             <SolidColorBrush x:Key="PanelBrush" Color="#22222B" />
             <SolidColorBrush x:Key="DimBrush" Color="#9A9AA8" />
             <SolidColorBrush x:Key="ArtBrush" Color="#2E2E3A" />
+            <SolidColorBrush x:Key="ChipBrush" Color="#2B2B36" />
+            <!-- The system's accent brushes, repainted with the app's accent (Ui.ApplyTheme), so sliders, selection and
+                 progress follow the chosen color and not the phone's. -->
+            <SolidColorBrush x:Key="SystemControlHighlightAccentBrush" Color="{StaticResource AccentColor}" />
+            <SolidColorBrush x:Key="SystemControlForegroundAccentBrush" Color="{StaticResource AccentColor}" />
+            <SolidColorBrush x:Key="SystemControlBackgroundAccentBrush" Color="{StaticResource AccentColor}" />
+            <SolidColorBrush x:Key="SystemControlHighlightListAccentLowBrush" Color="{StaticResource AccentColor}" Opacity="0.35" />
+            <SolidColorBrush x:Key="SystemControlHighlightListAccentMediumBrush" Color="{StaticResource AccentColor}" Opacity="0.5" />
+            <SolidColorBrush x:Key="SystemControlHighlightListAccentHighBrush" Color="{StaticResource AccentColor}" Opacity="0.65" />
+
+            <!-- A rounded button; this OS build's Button has no corner radius of its own. -->
+            <Style x:Key="Pill" TargetType="Button">
+                <Setter Property="Background" Value="{StaticResource ChipBrush}" />
+                <Setter Property="Foreground" Value="{ThemeResource SystemControlForegroundBaseHighBrush}" />
+                <Setter Property="BorderThickness" Value="0" />
+                <Setter Property="Padding" Value="16,0,16,0" />
+                <Setter Property="Height" Value="36" />
+                <Setter Property="MinWidth" Value="0" />
+                <Setter Property="FontSize" Value="14" />
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="Button">
+                            <Grid x:Name="Root">
+                                <VisualStateManager.VisualStateGroups>
+                                    <VisualStateGroup x:Name="CommonStates">
+                                        <VisualState x:Name="Normal" />
+                                        <VisualState x:Name="PointerOver" />
+                                        <VisualState x:Name="Pressed">
+                                            <Storyboard>
+                                                <DoubleAnimation Storyboard.TargetName="Root" Storyboard.TargetProperty="Opacity" To="0.6" Duration="0" />
+                                            </Storyboard>
+                                        </VisualState>
+                                        <VisualState x:Name="Disabled">
+                                            <Storyboard>
+                                                <DoubleAnimation Storyboard.TargetName="Root" Storyboard.TargetProperty="Opacity" To="0.4" Duration="0" />
+                                            </Storyboard>
+                                        </VisualState>
+                                    </VisualStateGroup>
+                                </VisualStateManager.VisualStateGroups>
+                                <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="100" />
+                                <ContentPresenter Margin="{TemplateBinding Padding}" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{TemplateBinding Foreground}"
+                                                  Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}" />
+                            </Grid>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+            <Style x:Key="PrimaryPill" TargetType="Button" BasedOn="{StaticResource Pill}">
+                <Setter Property="Background" Value="{StaticResource AccentBrush}" />
+                <Setter Property="Foreground" Value="White" />
+                <Setter Property="FontWeight" Value="SemiBold" />
+            </Style>
+            <!-- A round icon button with no fill, for transport and row controls. -->
+            <Style x:Key="Round" TargetType="Button" BasedOn="{StaticResource Pill}">
+                <Setter Property="Background" Value="Transparent" />
+                <Setter Property="Padding" Value="0" />
+                <Setter Property="Height" Value="48" />
+                <Setter Property="Width" Value="48" />
+            </Style>
         </ResourceDictionary>
     </Application.Resources>
 </Application>

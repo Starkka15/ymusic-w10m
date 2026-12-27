@@ -137,7 +137,7 @@ namespace YMusic.W10M.Views
             Host.Children.Clear();
             var panel = new StackPanel { Margin = new Thickness(24, 48, 24, 24) };
             panel.Children.Add(new TextBlock { Text = "Sign in to YouTube to see your library here.", TextWrapping = TextWrapping.Wrap, TextAlignment = TextAlignment.Center, Foreground = Ui.Brush("DimBrush") });
-            var button = new Button { Content = "Sign in", HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 12, 0, 0), MinWidth = 160 };
+            var button = new Button { Content = "Sign in", Style = Ui.Look("PrimaryPill"), HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 12, 0, 0), MinWidth = 160 };
             button.Click += (sender, e) => { if (Ui.Frame != null) Ui.Frame.Navigate(typeof(SignInPage)); };
             panel.Children.Add(button);
             Host.Children.Add(panel);
@@ -169,7 +169,7 @@ namespace YMusic.W10M.Views
             continuation = page.Continuation;
             if (!string.IsNullOrEmpty(continuation))
             {
-                moreButton = new Button { Content = "More", HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 12, 0, 0), MinWidth = 160 };
+                moreButton = new Button { Content = "More", Style = Ui.Look("Pill"), HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 12, 0, 0), MinWidth = 160 };
                 moreButton.Click += (sender, e) => LoadMore();
                 Host.Children.Add(moreButton);
             }
@@ -199,8 +199,7 @@ namespace YMusic.W10M.Views
             var row = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(8, 4, 8, 4) };
             for (int i = 0; i < entries.Count; i++)
             {
-                var button = new Button { Content = entries[i].Key, Margin = new Thickness(4, 0, 4, 0), Padding = new Thickness(12, 4, 12, 4), FontSize = 13 };
-                if (i == selected) button.Foreground = Ui.Brush("AccentBrush");
+                var button = new Button { Content = entries[i].Key, Margin = new Thickness(4, 0, 4, 0), Style = Ui.Look(i == selected ? "PrimaryPill" : "Pill"), Height = 32, FontSize = 13 };
                 Action action = entries[i].Value;
                 button.Click += (sender, e) => action();
                 row.Children.Add(button);
@@ -227,7 +226,7 @@ namespace YMusic.W10M.Views
                 heading.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
                 heading.Children.Add(new TextBlock
                 {
-                    Text = section.Title, FontSize = 20, FontWeight = Windows.UI.Text.FontWeights.SemiBold,
+                    Text = section.Title, FontSize = 21, FontWeight = Windows.UI.Text.FontWeights.Bold,
                     TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center,
                 });
                 if (!string.IsNullOrEmpty(section.MoreUrl))

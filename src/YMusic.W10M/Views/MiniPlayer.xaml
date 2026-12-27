@@ -10,20 +10,24 @@
             <ColumnDefinition Width="Auto" />
         </Grid.ColumnDefinitions>
         <ProgressBar x:Name="Progress" Grid.ColumnSpan="4" VerticalAlignment="Top" Height="2" Background="Transparent" Foreground="{StaticResource AccentBrush}" />
-        <Border Width="44" Height="44" Margin="10,0,0,0" CornerRadius="4" Background="{StaticResource ArtBrush}">
-            <Image x:Name="Art" Stretch="UniformToFill" />
+        <Border Width="46" Height="46" Margin="10,0,0,0" CornerRadius="6" Background="{StaticResource ArtBrush}">
+            <Border CornerRadius="6">
+                <Border.Background>
+                    <ImageBrush x:Name="Art" Stretch="UniformToFill" />
+                </Border.Background>
+            </Border>
         </Border>
         <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="10,0,4,0">
-            <TextBlock x:Name="TitleText" FontSize="15" MaxLines="1" TextTrimming="CharacterEllipsis" />
+            <TextBlock x:Name="TitleText" FontSize="15" FontWeight="SemiBold" MaxLines="1" TextTrimming="CharacterEllipsis" />
             <TextBlock x:Name="SubtitleText" FontSize="12" Foreground="{StaticResource DimBrush}" MaxLines="1" TextTrimming="CharacterEllipsis" />
         </StackPanel>
         <Grid Grid.Column="2" Width="48" Height="48">
             <ProgressRing x:Name="Ring" Width="30" Height="30" Foreground="{StaticResource AccentBrush}" />
-            <Button x:Name="PlayButton" Width="48" Height="48" Padding="0" Background="Transparent" Click="OnToggle">
+            <Button x:Name="PlayButton" Style="{StaticResource Round}" Click="OnToggle">
                 <SymbolIcon x:Name="PlayIcon" Symbol="Play" />
             </Button>
         </Grid>
-        <Button Grid.Column="3" Width="48" Height="48" Padding="0" Margin="0,0,4,0" Background="Transparent" Click="OnNext">
+        <Button Grid.Column="3" Style="{StaticResource Round}" Margin="0,0,4,0" Click="OnNext">
             <SymbolIcon Symbol="Next" />
         </Button>
     </Grid>

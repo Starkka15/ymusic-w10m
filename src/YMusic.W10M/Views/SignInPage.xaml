@@ -23,11 +23,11 @@
                         If the sign-in page does not work on this phone, sign in to youtube.com in a browser on a computer, export its
                         cookies (a cookies.txt or JSON export, or the Cookie header of a request), and bring them here.
                     </TextBlock>
-                    <Button Content="Import a cookie file" Margin="0,12,0,0" HorizontalAlignment="Stretch" Click="OnImportFile" />
-                    <Button Content="Paste from clipboard" Margin="0,8,0,0" HorizontalAlignment="Stretch" Click="OnPasteClipboard" />
+                    <Button Style="{StaticResource Pill}" Content="Import a cookie file" Margin="0,12,0,0" HorizontalAlignment="Stretch" Click="OnImportFile" />
+                    <Button Style="{StaticResource Pill}" Content="Paste from clipboard" Margin="0,8,0,0" HorizontalAlignment="Stretch" Click="OnPasteClipboard" />
                     <TextBox x:Name="CookieBox" Header="Or type or paste them here" AcceptsReturn="True" TextWrapping="Wrap" Height="160" Margin="0,12,0,0"
                              IsSpellCheckEnabled="False" IsTextPredictionEnabled="False" FontFamily="Consolas" FontSize="12" />
-                    <Button Content="Sign in with these cookies" Margin="0,8,0,0" HorizontalAlignment="Stretch" Click="OnUseText" />
+                    <Button Style="{StaticResource Pill}" Content="Sign in with these cookies" Margin="0,8,0,0" HorizontalAlignment="Stretch" Click="OnUseText" />
                     <TextBlock x:Name="CookieStatus" Margin="0,8,0,0" TextWrapping="Wrap" Foreground="{StaticResource AccentBrush}" />
                 </StackPanel>
             </ScrollViewer>

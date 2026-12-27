@@ -103,7 +103,7 @@ namespace YMusic.W10M.Views
             if (!string.IsNullOrEmpty(account.ChannelId)) links.Add(new KeyValuePair<string, string>("My channel", "/channel/" + account.ChannelId));
             foreach (var link in links)
             {
-                var button = new Button { Content = link.Key, Margin = new Thickness(4, 0, 4, 0), Padding = new Thickness(12, 4, 12, 4), FontSize = 13 };
+                var button = new Button { Content = link.Key, Margin = new Thickness(4, 0, 4, 0), Style = Ui.Look("Pill"), Height = 32, FontSize = 13 };
                 string url = link.Value, title = link.Key;
                 button.Click += (sender, e) => Ui.Open(url, title);
                 accountLinks.Children.Add(button);

@@ -22,7 +22,8 @@ here is the host around them, written for UWP, and the interface.
   SponsorBlock service (hashed lookup).
 - Opus audio (YouTube's better stream), falling back to AAC by itself if the phone cannot decode it.
 
-Not done yet: video playback, the local music library, captions, equalizer and pitch. Left out on
+Audio only, by design: this is a music app and does not play video. Not done yet: the local music
+library, equalizer and pitch. Left out on
 purpose: Ymix, remote play, device linking, the YMusic account, donations and telemetry, which all
 depend on upstream's own server.
 

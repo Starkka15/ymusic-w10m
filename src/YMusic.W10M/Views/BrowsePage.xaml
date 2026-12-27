@@ -11,19 +11,43 @@
             <RowDefinition Height="*" />
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
-        <StackPanel Margin="12,8,12,4">
-            <TextBlock x:Name="TitleText" FontSize="24" FontWeight="SemiBold" MaxLines="2" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" />
-            <TextBlock x:Name="SubtitleText" FontSize="13" Foreground="{StaticResource DimBrush}" MaxLines="2" TextWrapping="Wrap" Visibility="Collapsed" />
-        </StackPanel>
+        <Rectangle x:Name="Backdrop" Grid.RowSpan="2" Fill="{StaticResource PageBrush}" />
+        <Grid Margin="16,12,16,8">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <Border x:Name="CoverFrame" Width="92" Height="92" Margin="0,0,14,0" CornerRadius="8" Background="{StaticResource ArtBrush}" Visibility="Collapsed">
+                <Border x:Name="CoverFace" CornerRadius="8">
+                    <Border.Background>
+                        <ImageBrush x:Name="Cover" Stretch="UniformToFill" />
+                    </Border.Background>
+                </Border>
+            </Border>
+            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                <TextBlock x:Name="TitleText" FontSize="24" FontWeight="Bold" MaxLines="2" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" />
+                <TextBlock x:Name="SubtitleText" FontSize="13" Margin="0,2,0,0" Foreground="{StaticResource DimBrush}" MaxLines="2" TextWrapping="Wrap" Visibility="Collapsed" />
+            </StackPanel>
+        </Grid>
         <ScrollViewer Grid.Row="1" HorizontalScrollMode="Enabled" HorizontalScrollBarVisibility="Hidden" VerticalScrollMode="Disabled" VerticalScrollBarVisibility="Disabled">
-            <StackPanel x:Name="Actions" Orientation="Horizontal" Margin="8,0,8,4">
-                <Button x:Name="PlayButton" Content="Play" Margin="4,0" Visibility="Collapsed" Click="OnPlay" />
-                <Button x:Name="ShuffleButton" Content="Shuffle" Margin="4,0" Visibility="Collapsed" Click="OnShuffle" />
-                <Button x:Name="QueueButton" Content="Add to queue" Margin="4,0" Visibility="Collapsed" Click="OnQueue" />
-                <Button x:Name="DownloadButton" Content="Download all" Margin="4,0" Visibility="Collapsed" Click="OnDownload" />
-                <Button x:Name="SubscribeButton" Margin="4,0" Visibility="Collapsed" Click="OnSubscribe" />
-                <Button x:Name="SaveButton" Margin="4,0" Visibility="Collapsed" Click="OnSave" />
-                <Button x:Name="ShareButton" Content="Share" Margin="4,0" Click="OnShare" />
+            <StackPanel x:Name="Actions" Orientation="Horizontal" Margin="12,0,12,10">
+                <Button x:Name="PlayButton" Style="{StaticResource PrimaryPill}" Height="40" Margin="4,0" Visibility="Collapsed" Click="OnPlay">
+                    <StackPanel Orientation="Horizontal">
+                        <FontIcon FontFamily="Segoe MDL2 Assets" Glyph="&#xE768;" FontSize="14" Margin="0,0,8,0" />
+                        <TextBlock Text="Play" />
+                    </StackPanel>
+                </Button>
+                <Button x:Name="ShuffleButton" Style="{StaticResource Pill}" Height="40" Margin="4,0" Visibility="Collapsed" Click="OnShuffle">
+                    <StackPanel Orientation="Horizontal">
+                        <FontIcon FontFamily="Segoe MDL2 Assets" Glyph="&#xE8B1;" FontSize="14" Margin="0,0,8,0" />
+                        <TextBlock Text="Shuffle" />
+                    </StackPanel>
+                </Button>
+                <Button x:Name="SubscribeButton" Style="{StaticResource Pill}" Height="40" Margin="4,0" Visibility="Collapsed" Click="OnSubscribe" />
+                <Button x:Name="SaveButton" Style="{StaticResource Pill}" Height="40" Margin="4,0" Visibility="Collapsed" Click="OnSave" />
+                <Button x:Name="QueueButton" Style="{StaticResource Pill}" Height="40" Content="Add to queue" Margin="4,0" Visibility="Collapsed" Click="OnQueue" />
+                <Button x:Name="DownloadButton" Style="{StaticResource Pill}" Height="40" Content="Download all" Margin="4,0" Visibility="Collapsed" Click="OnDownload" />
+                <Button x:Name="ShareButton" Style="{StaticResource Pill}" Height="40" Content="Share" Margin="4,0" Click="OnShare" />
             </StackPanel>
         </ScrollViewer>
         <views:FeedView x:Name="Feed" Grid.Row="2" />

@@ -16,14 +16,14 @@
         <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="12,0,12,4">
             <RadioButton x:Name="MusicScope" Content="Music" GroupName="scope" IsChecked="True" MinWidth="90" Checked="OnScope" />
             <RadioButton x:Name="VideoScope" Content="YouTube" GroupName="scope" MinWidth="100" Checked="OnScope" />
-            <Button x:Name="FilterButton" Content="Filter" Margin="8,0,0,0" Visibility="Collapsed" Click="OnFilter" />
+            <Button x:Name="FilterButton" Style="{StaticResource Pill}" Content="Filter" Margin="8,0,0,0" Visibility="Collapsed" Click="OnFilter" />
         </StackPanel>
         <views:FeedView x:Name="Results" Grid.Row="2" />
         <ListView x:Name="HistoryList" Grid.Row="2" IsItemClickEnabled="True" SelectionMode="None" ItemClick="OnHistoryClick">
             <ListView.Header>
                 <Grid Margin="12,4,12,4">
                     <TextBlock Text="Recent searches" Foreground="{StaticResource DimBrush}" FontSize="13" VerticalAlignment="Center" />
-                    <Button Content="Clear" HorizontalAlignment="Right" FontSize="12" Background="Transparent" Click="OnClearHistory" />
+                    <Button Style="{StaticResource Pill}" Content="Clear" HorizontalAlignment="Right" FontSize="12" Background="Transparent" Click="OnClearHistory" />
                 </Grid>
             </ListView.Header>
         </ListView>

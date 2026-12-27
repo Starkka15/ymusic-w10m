@@ -27,7 +27,7 @@
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <TextBox x:Name="ComposerBox" PlaceholderText="Add a comment" TextWrapping="Wrap" AcceptsReturn="True" MaxHeight="96" />
-                    <Button Grid.Column="1" Content="Post" Margin="6,0,0,0" VerticalAlignment="Bottom" Click="OnPost" />
+                    <Button Grid.Column="1" Style="{StaticResource PrimaryPill}" Content="Post" Margin="6,0,0,0" VerticalAlignment="Bottom" Click="OnPost" />
                 </Grid>
                 <ScrollViewer Grid.Row="1">
                     <StackPanel x:Name="CommentHost" Margin="12,0,12,16" />
