@@ -45,6 +45,7 @@ namespace YMusic.W10M.Views
         public MainPage()
         {
             InitializeComponent();
+            KeepAlive.Instance.Attach();
             NavigationCacheMode = NavigationCacheMode.Required;
             Build(MusicTabs, musicTabs);
             Build(DiscoverTabs, discoverTabs);

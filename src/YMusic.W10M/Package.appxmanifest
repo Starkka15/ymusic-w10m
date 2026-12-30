@@ -4,7 +4,7 @@
          xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
          xmlns:uap3="http://schemas.microsoft.com/appx/manifest/uap/windows10/3"
          IgnorableNamespaces="uap uap3 mp">
-  <Identity Name="YMusic.W10M" Publisher="CN=Starkka15" Version="0.4.0.1" />
+  <Identity Name="YMusic.W10M" Publisher="CN=Starkka15" Version="0.4.1.1" />
   <mp:PhoneIdentity PhoneProductId="C4A1E7D2-6B35-4F08-A9C3-2E5D8B7F1A64" PhonePublisherId="00000000-0000-0000-0000-000000000000" />
   <Properties>
     <DisplayName>YMusic (unofficial)</DisplayName>

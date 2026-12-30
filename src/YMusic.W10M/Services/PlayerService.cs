@@ -459,6 +459,8 @@ namespace YMusic.W10M.Services
 
         private readonly LocalPlayer local = new LocalPlayer();
         private bool localActive;
+        /// <summary>A file is playing on the file player, not a stream.</summary>
+        public bool LocalActive { get { return localActive; } }
         private bool localWired;
         private DispatcherTimer localTimer;
 

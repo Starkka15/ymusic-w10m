@@ -29,8 +29,45 @@ namespace YMusic.W10M.Services
         // The header map joins repeated Set-Cookie headers with commas; a new cookie starts at "name=".
         private static readonly Regex CookieSplit = new Regex(@",(?=\s*[A-Za-z0-9_!#$%&'*+.^`|~-]+=)");
 
-        private readonly HttpClient following = Build(true);
-        private readonly HttpClient notFollowing = Build(false);
+        private volatile HttpClient following = Build(true);
+        private volatile HttpClient notFollowing = Build(false);
+        private long renewedAt;
+
+        // A send that dies at once is a kept-open connection the phone dropped while it slept: with the screen off
+        // every connection goes stale between songs. The stack does not retry a POST on a dead connection by itself,
+        // and each try only discards one of them, so the next song could not start until the phone was woken.
+        private const int Retries = 8;
+        private const int DeadWithinMs = 1500;
+
+        private void Renew()
+        {
+            long now = Environment.TickCount;
+            lock (ContentHeaders)
+            {
+                if (renewedAt != 0 && now - renewedAt < 5000) return;
+                renewedAt = now;
+                // The old clients are left to finish the answers still being read from them.
+                following = Build(true);
+                notFollowing = Build(false);
+            }
+        }
+
+        public async Task<HttpAnswer> SendAsync(HttpSpec spec, CancellationToken cancel)
+        {
+            for (int attempt = 0; ; attempt++)
+            {
+                var clock = System.Diagnostics.Stopwatch.StartNew();
+                try { return await SendOnceAsync(spec, cancel).ConfigureAwait(false); }
+                catch (OperationCanceledException) { throw; }
+                catch (Exception error) when (attempt < Retries && clock.ElapsedMilliseconds < DeadWithinMs && !cancel.IsCancellationRequested)
+                {
+                    AppLog.Info("http", "send died at once (0x" + error.HResult.ToString("x8") + "), try " + (attempt + 2) + ": " + spec.Url.Host);
+                    // After a few dead connections in a row, start over with a fresh set.
+                    if (attempt >= 2) Renew();
+                }
+                await Task.Delay(attempt < 2 ? 40 : 400, cancel).ConfigureAwait(false);
+            }
+        }
 
         private static HttpClient Build(bool follow)
         {
@@ -46,7 +83,7 @@ namespace YMusic.W10M.Services
             return new HttpClient(filter);
         }
 
-        public async Task<HttpAnswer> SendAsync(HttpSpec spec, CancellationToken cancel)
+        private async Task<HttpAnswer> SendOnceAsync(HttpSpec spec, CancellationToken cancel)
         {
             var request = new HttpRequestMessage(new HttpMethod(spec.Method), spec.Url);
             if (spec.Body != null) request.Content = new HttpBufferContent(spec.Body.AsBuffer());

@@ -81,15 +81,25 @@ namespace YMusic.W10M.Services
             {
                 Uri uri;
                 if (string.IsNullOrEmpty(url) || !Uri.TryCreate(url, UriKind.Absolute, out uri) || !uri.Scheme.StartsWith("http")) continue;
-                try
+                // More than one try: after the phone has slept, the first sends go to connections it has dropped.
+                for (int attempt = 0; attempt < 4; attempt++)
                 {
-                    var buffer = await client.GetBufferAsync(uri);
-                    if (buffer.Length == 0) continue;
-                    byte[] bytes = new byte[buffer.Length];
-                    DataReader.FromBuffer(buffer).ReadBytes(bytes);
-                    return bytes;
+                    var clock = System.Diagnostics.Stopwatch.StartNew();
+                    try
+                    {
+                        var buffer = await client.GetBufferAsync(uri);
+                        if (buffer.Length == 0) break;
+                        byte[] bytes = new byte[buffer.Length];
+                        DataReader.FromBuffer(buffer).ReadBytes(bytes);
+                        return bytes;
+                    }
+                    catch (Exception error)
+                    {
+                        if (clock.ElapsedMilliseconds < 1500 && attempt < 3) { await Task.Delay(100).ConfigureAwait(false); continue; }
+                        AppLog.Info("art", "no picture at " + url + ": 0x" + error.HResult.ToString("x8"));
+                        break;
+                    }
                 }
-                catch (Exception error) { AppLog.Info("art", "no picture at " + url + ": " + error.Message); }
             }
             return null;
         }

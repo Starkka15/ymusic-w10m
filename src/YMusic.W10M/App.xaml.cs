@@ -18,6 +18,11 @@ namespace YMusic.W10M
         public App()
         {
             InitializeComponent();
+            // Kept in the log so a stall with the screen off can be told apart from the app being put to sleep.
+            EnteredBackground += (sender, args) => AppLog.Info("app", "in the background");
+            LeavingBackground += (sender, args) => AppLog.Info("app", "back in front");
+            Suspending += (sender, args) => AppLog.Info("app", "suspending");
+            Resuming += (sender, args) => AppLog.Info("app", "resumed");
             UnhandledException += (sender, args) =>
             {
                 AppLog.Warn("app", "unhandled: " + args.Exception);

@@ -40,6 +40,9 @@ namespace YMusic.W10M.Services
         private MediaStreamSourceSampleRequestDeferral pendingDeferral;
         private string title = "", artist = "", thumb;
         private RandomAccessStreamReference thumbData;
+        // Silence played while no song is loaded, so the phone keeps counting the app as playing (see KeepAlive).
+        private MediaPlaybackItem silentItem;
+        private bool silent;
 
         // Video (off unless the user turns it on): a second, H.264 stream beside the audio.
         private readonly Func<bool> videoEnabled;
@@ -231,7 +234,52 @@ namespace YMusic.W10M.Services
             }
             if (had) Raise(VideoChanged);
             if (deferral != null) Try(() => deferral.Complete());
-            if (had) Try(() => player.Source = null);
+            if (KeepAlive.Wanted) { lock (gate) silent = true; StartSilence(); }
+            else if (had) Try(() => player.Source = null);
+        }
+
+        /// <summary>Plays silence while no song is loaded (on), or stops doing so (off).</summary>
+        public void HoldSilence(bool on)
+        {
+            bool start = false, stop = false;
+            lock (gate)
+            {
+                if (on) { if (source == null && !silent) { silent = true; start = true; } }
+                else if (silent) { silent = false; stop = source == null; }
+            }
+            if (start) StartSilence();
+            if (stop) Try(() => { player.IsLoopingEnabled = false; player.Source = null; log("I", "silence off"); });
+        }
+
+        private void StartSilence()
+        {
+            Try(() =>
+            {
+                if (silentItem == null)
+                {
+                    // A WAV file of digital silence: 8 kHz, mono, 16 bit, ten seconds, looped.
+                    const int hz = 8000;
+                    int data = hz * 2 * 10;
+                    var memory = new System.IO.MemoryStream();
+                    var writer = new System.IO.BinaryWriter(memory);
+                    writer.Write(System.Text.Encoding.ASCII.GetBytes("RIFF")); writer.Write(36 + data);
+                    writer.Write(System.Text.Encoding.ASCII.GetBytes("WAVEfmt ")); writer.Write(16);
+                    writer.Write((short)1); writer.Write((short)1); writer.Write(hz); writer.Write(hz * 2); writer.Write((short)2); writer.Write((short)16);
+                    writer.Write(System.Text.Encoding.ASCII.GetBytes("data")); writer.Write(data); writer.Write(new byte[data]);
+                    writer.Flush();
+                    var stream = new InMemoryRandomAccessStream();
+                    stream.WriteAsync(memory.ToArray().AsBuffer()).AsTask().Wait();
+                    stream.Seek(0);
+                    silentItem = new MediaPlaybackItem(MediaSource.CreateFromStream(stream, "audio/wav"));
+                }
+                lock (gate) if (!silent || source != null) return;
+                ApplyDisplay(silentItem);
+                player.IsLoopingEnabled = true;
+                player.PlaybackSession.PlaybackRate = 1.0;
+                player.Source = silentItem;
+                player.Play();
+                log("I", "silence on");
+            });
         }
 
         public void RestVideo(bool on)
@@ -355,6 +403,7 @@ namespace YMusic.W10M.Services
                 createdItem = new MediaPlaybackItem(MediaSource.CreateFromMediaStreamSource(created));
                 source = created;
                 item = createdItem;
+                silent = false;
                 sourceTrack = track;
                 sourceVideo = video;
                 videoWaitSince = DateTime.MinValue;
@@ -371,6 +420,7 @@ namespace YMusic.W10M.Services
             ApplyDisplay(createdItem);
             Try(() =>
             {
+                player.IsLoopingEnabled = false;
                 player.Source = createdItem;
                 if (Math.Abs(speed - 1.0) > 0.001) player.PlaybackSession.PlaybackRate = speed;
                 if (play) player.Play();
@@ -545,7 +595,9 @@ namespace YMusic.W10M.Services
         private void OnMediaFailed(MediaPlayer sender, MediaPlayerFailedEventArgs args)
         {
             string codec;
-            lock (gate) codec = sourceTrack != null ? sourceTrack.Codec : "";
+            bool quiet;
+            lock (gate) { codec = sourceTrack != null ? sourceTrack.Codec : ""; quiet = source == null; }
+            if (quiet) { log("W", "silence failed: " + args.Error + " " + args.ErrorMessage); return; }
             string detail = args.Error + " " + args.ErrorMessage + " 0x" + (args.ExtendedErrorCode != null ? args.ExtendedErrorCode.HResult.ToString("X8") : "0");
             log("W", "media failed (" + codec + "): " + detail);
             var handler = Failed;
@@ -566,7 +618,7 @@ namespace YMusic.W10M.Services
                 same = thumb == key && thumbData != null;
                 if (!same) thumbData = null;
                 thumb = key;
-                current = item;
+                current = item ?? (silent ? silentItem : null);
             }
             if (current != null) ApplyDisplay(current);
             if (!same) { var loading = LoadThumbAsync(key, newThumb, videoId); }
@@ -584,7 +636,7 @@ namespace YMusic.W10M.Services
             {
                 if (thumb != key) return;   // another song by now
                 thumbData = loaded;
-                current = item;
+                current = item ?? (silent ? silentItem : null);
             }
             if (current != null) ApplyDisplay(current);
         }
