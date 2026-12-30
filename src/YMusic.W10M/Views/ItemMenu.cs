@@ -31,14 +31,17 @@ namespace YMusic.W10M.Views
             if (item.Playable)
             {
                 menu.Items.Add(Entry("Play this only", () => player.Play(new List<FeedItem> { item }, 0)));
-                menu.Items.Add(Entry("Start radio", () => player.StartRadio(item)));
+                if (!item.LocalOnly) menu.Items.Add(Entry("Start radio", () => player.StartRadio(item)));
                 menu.Items.Add(Entry("Play next", () => player.PlayNext(item)));
                 menu.Items.Add(Entry("Add to queue", () => player.AddToQueue(item)));
                 menu.Items.Add(Entry("Add to playlist", () => { var ignored = PlaylistDialogs.AddToPlaylistAsync(item.Id); }));
                 if (!string.IsNullOrEmpty(item.ChannelUrl))
                     menu.Items.Add(Entry("Go to artist", () => Ui.Open(item.ChannelUrl, item.ChannelTitle ?? item.Subtitle)));
-                menu.Items.Add(Entry(DownloadService.Instance.Has(item.Id) ? "Downloaded ✓" : "Download", () => Download(new[] { item })));
-                menu.Items.Add(Entry("Details and comments", () => { if (Ui.Frame != null) Ui.Frame.Navigate(typeof(DetailsPage), item); }));
+                if (!item.LocalOnly)
+                {
+                    menu.Items.Add(Entry(DownloadService.Instance.Has(item.Id) ? "Downloaded ✓" : "Download", () => Download(new[] { item })));
+                    menu.Items.Add(Entry("Details and comments", () => { if (Ui.Frame != null) Ui.Frame.Navigate(typeof(DetailsPage), item); }));
+                }
                 if (!string.IsNullOrEmpty(item.RemoveToken))
                     menu.Items.Add(Entry("Remove from playlist", () => { var ignored = RemoveFromPlaylistAsync(item, removedFromPlaylist); }));
             }
@@ -52,15 +55,18 @@ namespace YMusic.W10M.Views
                     menu.Items.Add(Entry("Add to queue", () => { var ignored = PlayListAsync(item, false, true); }));
                 }
             }
-            menu.Items.Add(Entry("Share", () => Ui.Share(item.ShareLink, item.Title)));
-            menu.Items.Add(Entry("Copy link", () => Ui.Copy(item.ShareLink)));
+            if (!item.LocalOnly)
+            {
+                menu.Items.Add(Entry("Share", () => Ui.Share(item.ShareLink, item.Title)));
+                menu.Items.Add(Entry("Copy link", () => Ui.Copy(item.ShareLink)));
+            }
             menu.ShowAt(anchor);
         }
 
-        public static void Download(IEnumerable<FeedItem> items)
+        /// <param name="checklist">The songs of a playlist or album: ask which ones.</param>
+        public static void Download(IEnumerable<FeedItem> items, bool checklist = false)
         {
-            int added = DownloadService.Instance.Enqueue(items);
-            Ui.Notify(added == 0 ? "Already in your downloads" : added == 1 ? "Download started" : added + " downloads started");
+            var ignored = DownloadDialog.StartAsync(items, checklist);
         }
 
         public static string CommandFor(string url)
@@ -122,6 +128,8 @@ namespace YMusic.W10M.Views
         public static async Task AddToPlaylistAsync(string videoId)
         {
             if (open || string.IsNullOrEmpty(videoId)) return;
+            // A file with no YouTube id can only go in a playlist kept on this phone.
+            if (videoId[0] == '@') { await LocalPlaylistDialogs.AddAsync(new[] { videoId }); return; }
             open = true;
             try
             {

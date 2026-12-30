@@ -5,6 +5,7 @@ using System.ComponentModel;
 using System.Linq;
 using System.Threading.Tasks;
 using Newtonsoft.Json.Linq;
+using YMusic.Core.Engine;
 using Windows.UI.Xaml;
 using Windows.UI.Xaml.Controls;
 using Windows.UI.Xaml.Input;
@@ -40,12 +41,24 @@ namespace YMusic.W10M.Views
             PlayerService.Instance.PropertyChanged += OnChanged;
             PlayerService.Instance.Notice += Ui.Notify;
             Refresh();
+            EnterVideo();
+            if (AppSettings.Instance.Captions) StartCaptions();
         }
 
         protected override void OnNavigatedFrom(NavigationEventArgs e)
         {
             PlayerService.Instance.PropertyChanged -= OnChanged;
             PlayerService.Instance.Notice -= Ui.Notify;
+            LeaveVideo();
+            StopCaptions();
+            if (PlayerService.Instance.Arranging)
+            {
+                QueueList.ReorderMode = ListViewReorderMode.Disabled;
+                QueueList.CanReorderItems = false;
+                QueueList.IsItemClickEnabled = true;
+                ArrangeButton.Label = "arrange queue";
+                PlayerService.Instance.Arranging = false;
+            }
         }
 
         private void OnChanged(object sender, PropertyChangedEventArgs e) { Refresh(); }
@@ -73,14 +86,12 @@ namespace YMusic.W10M.Views
             SubtitleText.Text = track != null ? track.Subtitle ?? "" : "";
             ErrorText.Text = player.Error ?? "";
             ErrorText.Visibility = player.State == "error" && !string.IsNullOrEmpty(player.Error) ? Visibility.Visible : Visibility.Collapsed;
-            string thumb = track != null ? track.ThumbLarge ?? track.Thumb : null;
+            string thumb = track != null ? Ui.ThumbOr(track.ThumbLarge ?? track.Thumb, track.Id) : null;
             if (shownThumb != thumb)
             {
                 shownThumb = thumb;
-                Uri uri;
                 var wash = ShowBackdropAsync(thumb);
-                Art.ImageSource = !string.IsNullOrEmpty(thumb) && Uri.TryCreate(thumb, UriKind.Absolute, out uri)
-                    ? new BitmapImage(uri) { DecodePixelWidth = 640 } : null;
+                Art.ImageSource = Ui.Cover(thumb, track != null ? track.Id : null, 640, () => shownThumb == thumb, picture => Art.ImageSource = picture);
             }
             Ring.IsActive = player.Busy;
             PlayIcon.Symbol = player.PlayWhenReady && player.State != "ended" && player.State != "error" ? Symbol.Pause : Symbol.Play;
@@ -119,7 +130,7 @@ namespace YMusic.W10M.Views
                 likeStatus = null;
                 rateTokens = null;
                 ShowLike();
-                if (id != null && AccountService.Instance.SignedIn) { var ignored = LoadRatingAsync(id); }
+                if (id != null && id[0] != '@' && AccountService.Instance.SignedIn) { var ignored = LoadRatingAsync(id); }
             }
         }
 
@@ -162,12 +173,14 @@ namespace YMusic.W10M.Views
             };
             add("Play next", () => player.MoveToPlayNext(player.Queue.IndexOf(item)));
             add("Remove from queue", () => player.RemoveAt(player.Queue.IndexOf(item)));
-            add("Start radio", () => player.StartRadio(item));
+            if (!item.LocalOnly) add("Start radio", () => player.StartRadio(item));
             add("Add to playlist", () => { var ignored = PlaylistDialogs.AddToPlaylistAsync(item.Id); });
             if (!string.IsNullOrEmpty(item.ChannelUrl)) add("Go to artist", () => Ui.Open(item.ChannelUrl, item.ChannelTitle ?? item.Subtitle));
-            add("Share", () => Ui.Share(item.ShareLink, item.Title));
+            if (!item.LocalOnly) add("Share", () => Ui.Share(item.ShareLink, item.Title));
             menu.ShowAt(anchor);
         }
+
+        private const string OnlyOnPhone = "This song is only a file on this phone, not on YouTube";
 
         // ---- like ----
 
@@ -196,6 +209,7 @@ namespace YMusic.W10M.Views
         {
             var track = PlayerService.Instance.Current;
             if (track == null) return;
+            if (track.LocalOnly) { Ui.Notify(OnlyOnPhone); return; }
             if (!AccountService.Instance.SignedIn) { Ui.Notify("Sign in to like songs"); Frame.Navigate(typeof(SignInPage)); return; }
             if (rateTokens == null) { await LoadRatingAsync(track.Id); if (rateTokens == null) { Ui.Notify("Could not reach YouTube for this song"); return; } }
             // Tapping the rating it already has takes it back.
@@ -220,6 +234,7 @@ namespace YMusic.W10M.Views
         private void OnShare(object sender, RoutedEventArgs e)
         {
             var track = PlayerService.Instance.Current;
+            if (track != null && track.LocalOnly) { Ui.Notify(OnlyOnPhone); return; }
             if (track != null) Ui.Share(track.ShareLink, track.Title);
         }
 
@@ -237,6 +252,11 @@ namespace YMusic.W10M.Views
             var player = PlayerService.Instance;
             if (player.Current == null) return;
             string url = !string.IsNullOrEmpty(player.Current.ChannelUrl) ? player.Current.ChannelUrl : player.CurrentChannelUrl;
+            if (string.IsNullOrEmpty(url) && !string.IsNullOrEmpty(player.Current.LocalPath) && !string.IsNullOrEmpty(player.Current.Subtitle))
+            {
+                Frame.Navigate(typeof(LocalListPage), new LocalTarget { Kind = "artist", Key = player.Current.Subtitle, Title = player.Current.Subtitle });
+                return;
+            }
             if (string.IsNullOrEmpty(url)) { Ui.Notify("No artist page for this song"); return; }
             Ui.Open(url, player.Current.ChannelTitle ?? player.Current.Subtitle);
         }
@@ -244,6 +264,7 @@ namespace YMusic.W10M.Views
         private void OnDetails(object sender, RoutedEventArgs e)
         {
             var track = PlayerService.Instance.Current;
+            if (track != null && track.LocalOnly) { Ui.Notify(OnlyOnPhone); return; }
             if (track != null) Frame.Navigate(typeof(DetailsPage), track);
         }
 
@@ -271,13 +292,180 @@ namespace YMusic.W10M.Views
         private void OnDownload(object sender, RoutedEventArgs e)
         {
             var track = PlayerService.Instance.Current;
+            if (track != null && track.LocalOnly) { Ui.Notify("This song is already a file on this phone"); return; }
             if (track != null) ItemMenu.Download(new[] { track });
+        }
+
+        // ---- captions ----
+
+        private System.Threading.CancellationTokenSource captionStop;
+
+        // The engine sends the lines to show as the song moves along.
+        private async void StartCaptions()
+        {
+            StopCaptions();
+            var stop = captionStop = new System.Threading.CancellationTokenSource();
+            try
+            {
+                var engine = await EngineHost.Instance.PlayerAsync();
+                if (stop.IsCancellationRequested) return;
+                await engine.ListenAsync("player/caption", value =>
+                {
+                    var lines = value["lines"] as JArray;
+                    string text = lines == null ? "" : string.Join("\n", lines.Select(line => (string)line["text"]).Where(line => !string.IsNullOrWhiteSpace(line)));
+                    var ignored = Dispatcher.RunAsync(Windows.UI.Core.CoreDispatcherPriority.Normal, () =>
+                    {
+                        if (!ReferenceEquals(captionStop, stop)) return;
+                        CaptionText.Text = text;
+                        CaptionBox.Visibility = text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+                    });
+                }, stop.Token);
+            }
+            catch (OperationCanceledException) { }
+            catch (Exception error) { AppLog.Warn("captions", "caption session ended: " + error.Message); }
+        }
+
+        private void StopCaptions()
+        {
+            if (captionStop != null) { try { captionStop.Cancel(); } catch (Exception) { } }
+            captionStop = null;
+            CaptionBox.Visibility = Visibility.Collapsed;
+            CaptionText.Text = "";
+        }
+
+        private async void OnCaptions(object sender, RoutedEventArgs e)
+        {
+            var player = PlayerService.Instance;
+            if (player.Current == null || player.Current.LocalOnly || !string.IsNullOrEmpty(player.Current.LocalPath)) { Ui.Notify("Captions are for songs that stream"); return; }
+            JArray tracks;
+            DynamicEngine engine;
+            try
+            {
+                engine = await EngineHost.Instance.PlayerAsync();
+                tracks = (await engine.JsonCommandAsync("player/captions", new JObject()))["tracks"] as JArray;
+            }
+            catch (Exception error) { Ui.Notify(ItemMenu.Describe(error)); return; }
+            if (tracks == null || tracks.Count == 0) { Ui.Notify("This one has no captions"); return; }
+            var menu = new MenuFlyout();
+            var off = new MenuFlyoutItem { Text = AppSettings.Instance.Captions ? "Off" : "Off (current)" };
+            off.Click += async (s, a) =>
+            {
+                AppSettings.Instance.Captions = false;
+                StopCaptions();
+                try { await engine.JsonCommandAsync("player/setCaption", new JObject { ["vssId"] = null, ["visible"] = false }); } catch (Exception) { }
+            };
+            menu.Items.Add(off);
+            foreach (var track in tracks)
+            {
+                string vss = (string)track["vssId"];
+                string kind = (string)track["kind"] ?? "";
+                var entry = new MenuFlyoutItem { Text = ((string)track["displayName"] ?? (string)track["languageCode"] ?? vss) + (kind.StartsWith("asr") && !((string)track["displayName"] ?? "").Contains("auto") ? " (automatic)" : "") };
+                entry.Click += async (s, a) =>
+                {
+                    try
+                    {
+                        await engine.JsonCommandAsync("player/setCaption", new JObject { ["vssId"] = vss, ["visible"] = true });
+                        AppSettings.Instance.Captions = true;
+                        StartCaptions();
+                    }
+                    catch (Exception error) { Ui.Notify(ItemMenu.Describe(error)); }
+                };
+                menu.Items.Add(entry);
+            }
+            menu.ShowAt(ArtHost);
+        }
+
+        // ---- video ----
+
+        private UwpMediaOutput videoOutput;
+        private Windows.System.Display.DisplayRequest awake;
+
+        private void EnterVideo()
+        {
+            VideoButton.Label = AppSettings.Instance.Video ? "audio only" : "show video";
+            App.BackIntercept = () =>
+            {
+                if (!VideoView.IsFullWindow) return false;
+                VideoView.IsFullWindow = false;
+                return true;
+            };
+            videoOutput = EngineHost.Instance.Output;
+            if (videoOutput == null) return;
+            videoOutput.VideoChanged += OnVideoChanged;
+            ShowVideo();
+        }
+
+        private void LeaveVideo()
+        {
+            App.BackIntercept = null;
+            if (videoOutput != null) videoOutput.VideoChanged -= OnVideoChanged;
+            videoOutput = null;
+            VideoView.IsFullWindow = false;
+            VideoView.SetMediaPlayer(null);
+            VideoView.Visibility = Visibility.Collapsed;
+            ArtFrame.Visibility = Visibility.Visible;
+            KeepAwake(false);
+        }
+
+        private void OnVideoChanged()
+        {
+            var ignored = Dispatcher.RunAsync(Windows.UI.Core.CoreDispatcherPriority.Normal, ShowVideo);
+        }
+
+        private void ShowVideo()
+        {
+            if (videoOutput == null) return;
+            bool on = videoOutput.HasVideo;
+            if (on) VideoView.SetMediaPlayer(videoOutput.Player);
+            else { VideoView.IsFullWindow = false; VideoView.SetMediaPlayer(null); }
+            VideoView.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
+            ArtFrame.Visibility = on ? Visibility.Collapsed : Visibility.Visible;
+            KeepAwake(on);
+        }
+
+        // The screen stays on while a picture is showing.
+        private void KeepAwake(bool on)
+        {
+            try
+            {
+                if (on && awake == null) { awake = new Windows.System.Display.DisplayRequest(); awake.RequestActive(); }
+                else if (!on && awake != null) { awake.RequestRelease(); awake = null; }
+            }
+            catch (Exception) { awake = null; }
+        }
+
+        private void OnVideoTapped(object sender, TappedRoutedEventArgs e) { VideoView.IsFullWindow = !VideoView.IsFullWindow; }
+
+        private void OnVideoToggle(object sender, RoutedEventArgs e)
+        {
+            var player = PlayerService.Instance;
+            if (player.Current != null && (player.Current.LocalOnly || !string.IsNullOrEmpty(player.Current.LocalPath)) && !AppSettings.Instance.Video)
+                Ui.Notify("Video will show for songs that stream; this one plays from the phone");
+            AppSettings.Instance.Video = !AppSettings.Instance.Video;
+            VideoButton.Label = AppSettings.Instance.Video ? "audio only" : "show video";
+            player.ApplyVideo();
+        }
+
+        // Drag the songs of up next into a new order; tap the button again when done.
+        private void OnArrangeQueue(object sender, RoutedEventArgs e)
+        {
+            var player = PlayerService.Instance;
+            bool on = !player.Arranging;
+            if (on && player.Queue.Count < 2) { Ui.Notify("Nothing to arrange"); return; }
+            if (on) Tabs.SelectedIndex = 1;
+            QueueList.CanReorderItems = on;
+            QueueList.AllowDrop = on;
+            QueueList.ReorderMode = on ? ListViewReorderMode.Enabled : ListViewReorderMode.Disabled;
+            QueueList.IsItemClickEnabled = !on;
+            player.Arranging = on;
+            ArrangeButton.Label = on ? "done arranging" : "arrange queue";
+            Ui.Notify(on ? "Drag songs by their handles, then choose \"done arranging\"" : "Queue order saved");
         }
 
         private void OnSaveQueue(object sender, RoutedEventArgs e)
         {
             var player = PlayerService.Instance;
-            var ids = player.Queue.Select(item => item.Id).Distinct().ToList();
+            var ids = player.Queue.Where(item => !item.LocalOnly).Select(item => item.Id).Distinct().ToList();
             if (ids.Count == 0) { Ui.Notify("The queue is empty"); return; }
             var ignored = PlaylistDialogs.CreateAsync(ids, "");
         }
@@ -331,6 +519,8 @@ namespace YMusic.W10M.Views
             else if (endOfTrack) player.SleepAtTrackEnd();
             else if (result == ContentDialogResult.Primary) player.SleepIn((int)slider.Value);
         }
+
+        private void OnSound(object sender, RoutedEventArgs e) { Frame.Navigate(typeof(SoundPage)); }
 
         private async void OnSpeed(object sender, RoutedEventArgs e)
         {

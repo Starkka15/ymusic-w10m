@@ -65,6 +65,42 @@ namespace YMusic.W10M.Services
         public ObservableCollection<FeedItem> Queue { get; } = new ObservableCollection<FeedItem>();
         public int Index { get; private set; } = -1;
         public FeedItem Current { get; private set; }
+
+        private static int VideoHeight()
+        {
+            if (!AppSettings.Instance.Video) return 360;
+            switch (AppSettings.Instance.VideoQuality) { case "small": return 240; case "large": return 480; case "hd720": return 720; default: return 360; }
+        }
+        private static int VideoWidth() { return VideoHeight() * 16 / 9; }
+
+        /// <summary>Turns the picture on or off (or changes its quality) for the song playing now and the ones after.</summary>
+        public void ApplyVideo()
+        {
+            if (Current == null || Current.LocalOnly || !string.IsNullOrEmpty(Current.LocalPath)) return;
+            bool on = AppSettings.Instance.Video;
+            var ignored = CommandAsync("player/setViewport", new JObject { ["width"] = VideoWidth(), ["height"] = VideoHeight() });
+            ignored = CommandAsync("player/setQuality", new JObject { ["quality"] = on ? AppSettings.Instance.VideoQuality : "medium", ["audioOnly"] = !on });
+        }
+
+        private bool arranging;
+        /// <summary>On while the up-next list is being dragged into a new order; the list moves the songs itself.</summary>
+        public bool Arranging
+        {
+            get { return arranging; }
+            set
+            {
+                if (arranging == value) return;
+                if (value) Queue.CollectionChanged += OnArranged; else Queue.CollectionChanged -= OnArranged;
+                arranging = value;
+                if (!value) { playNextCount = 0; Changed(); }
+            }
+        }
+
+        private void OnArranged(object sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs e)
+        {
+            int at = Current == null ? -1 : Queue.IndexOf(Current);
+            if (at >= 0) Index = at;
+        }
         /// <summary>idle, loading, buffering, ready, ended, error.</summary>
         public string State { get; private set; } = "idle";
         public bool PlayWhenReady { get; private set; }
@@ -150,6 +186,7 @@ namespace YMusic.W10M.Services
         /// <summary>A song's radio, whatever was playing.</summary>
         public void StartRadio(FeedItem item)
         {
+            if (item != null && item.LocalOnly) { var notice = Notice; if (notice != null) notice("Radio needs a song that is on YouTube"); return; }
             if (item == null || !item.Playable) return;
             if (Current != null && Current.Id == item.Id && Queue.Count > 0)
             {
@@ -443,6 +480,7 @@ namespace YMusic.W10M.Services
             local.Failed += detail => OnUi(() =>
             {
                 if (!localActive || Current == null) return;
+                if (Current.LocalOnly) { FileMissing(); return; }
                 // The file is gone or unreadable: play the stream instead.
                 AppLog.Warn("player", "local file failed (" + detail + "); streaming " + Current.Id);
                 Current.LocalPath = null;
@@ -467,6 +505,17 @@ namespace YMusic.W10M.Services
 
         private string skipLocalFor;
 
+        // A song that exists only as a file, and the file will not play: there is no stream to fall back to.
+        private void FileMissing()
+        {
+            localActive = false;
+            local.Stop();
+            State = "error";
+            Error = "This file is missing or cannot be played. Rescan the library if it was moved.";
+            PlayWhenReady = false;
+            Changed();
+        }
+
         /// <summary>The file to play for a queue item: its own, or a finished download of the same song.</summary>
         private string LocalPathFor(FeedItem track)
         {
@@ -483,7 +532,7 @@ namespace YMusic.W10M.Services
                 await CommandQuietAsync("player/stop");
                 if (serial != loadSerial) return true;
                 localActive = true;
-                await local.OpenAsync(path, track.Title, track.Subtitle, track.ThumbLarge ?? track.Thumb, startMs, play, Speed);
+                await local.OpenAsync(path, track.Title, track.Subtitle, track.ThumbLarge ?? track.Thumb, track.Id, startMs, play, Speed);
                 if (serial != loadSerial) return true;
                 State = "buffering";
                 localTimer.Start();
@@ -536,6 +585,7 @@ namespace YMusic.W10M.Services
                 if (serial != loadSerial) return;
             }
             if (localActive) { localActive = false; local.Stop(); }
+            if (track.LocalOnly) { FileMissing(); return; }
             if (AppSettings.Instance.SponsorBlock) { var lookup = LoadSegmentsAsync(track.Id); }
             await commandLock.WaitAsync();
             try
@@ -545,10 +595,12 @@ namespace YMusic.W10M.Services
                 Wire(player);
                 var output = EngineHost.Instance.Output;
                 output.SetVolume(1.0);
-                output.SetNowPlaying(track.Title, track.Subtitle, track.ThumbLarge ?? track.Thumb);
+                output.SetNowPlaying(track.Title, track.Subtitle, track.ThumbLarge ?? track.Thumb, track.Id);
                 var args = new JObject
                 {
-                    ["videoId"] = track.Id, ["audioOnly"] = true, ["playWhenReady"] = play,
+                    ["videoId"] = track.Id, ["audioOnly"] = !AppSettings.Instance.Video, ["playWhenReady"] = play,
+                    ["quality"] = AppSettings.Instance.Video ? AppSettings.Instance.VideoQuality : "medium",
+                    ["width"] = VideoWidth(), ["height"] = VideoHeight(),
                     ["speed"] = Speed.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture), ["pitch"] = "1.0", ["loop"] = WantLoop,
                 };
                 var result = await player.JsonCommandAsync("player/load", args);

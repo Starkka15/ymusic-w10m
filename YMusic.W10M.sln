@@ -5,6 +5,8 @@ VisualStudioVersion = 17.0.31903.59
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "YMusic.W10M", "src\YMusic.W10M\YMusic.W10M.csproj", "{7B0E3C41-52A9-4D7E-9A36-1F4C8E2D5B90}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "YMusic.Effects", "src\YMusic.Effects\YMusic.Effects.csproj", "{3D5A1F27-8C64-4B1E-A0D9-6E2F7C4B8A13}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|ARM = Debug|ARM
@@ -17,6 +19,10 @@ Global
 		{7B0E3C41-52A9-4D7E-9A36-1F4C8E2D5B90}.Release|ARM.ActiveCfg = Release|ARM
 		{7B0E3C41-52A9-4D7E-9A36-1F4C8E2D5B90}.Release|ARM.Build.0 = Release|ARM
 		{7B0E3C41-52A9-4D7E-9A36-1F4C8E2D5B90}.Release|ARM.Deploy.0 = Release|ARM
+		{3D5A1F27-8C64-4B1E-A0D9-6E2F7C4B8A13}.Debug|ARM.ActiveCfg = Debug|ARM
+		{3D5A1F27-8C64-4B1E-A0D9-6E2F7C4B8A13}.Debug|ARM.Build.0 = Debug|ARM
+		{3D5A1F27-8C64-4B1E-A0D9-6E2F7C4B8A13}.Release|ARM.ActiveCfg = Release|ARM
+		{3D5A1F27-8C64-4B1E-A0D9-6E2F7C4B8A13}.Release|ARM.Build.0 = Release|ARM
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

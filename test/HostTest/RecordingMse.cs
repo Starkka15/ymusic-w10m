@@ -92,6 +92,7 @@ namespace HostTest
                 + " end=" + (audio ? core.AudioTrack : core.VideoTrack).LastEnd().ToString("F2"));
             return ok;
         }
+        public YMusic.Core.Media.MseCore Core { get { return core; } }
         public void Remove(bool audio, double start, double end) { sink("I", "mse", "remove a=" + audio + " " + start + ".." + end); core.Remove(audio, start, end); }
         public void Abort(bool audio) { core.Abort(audio); }
         public double[] Buffered(bool audio) { return core.Buffered(audio); }

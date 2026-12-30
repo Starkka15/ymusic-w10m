@@ -14,6 +14,8 @@ typedef INIT_ONCE pthread_once_t;
 #define PTHREAD_MUTEX_INITIALIZER SRWLOCK_INIT
 #define PTHREAD_ONCE_INIT INIT_ONCE_STATIC_INIT
 
+static inline int pthread_mutex_init(pthread_mutex_t *m, void *attr) { (void)attr; InitializeSRWLock(m); return 0; }
+static inline int pthread_mutex_destroy(pthread_mutex_t *m) { (void)m; return 0; }
 static inline int pthread_mutex_lock(pthread_mutex_t *m) { AcquireSRWLockExclusive(m); return 0; }
 static inline int pthread_mutex_unlock(pthread_mutex_t *m) { ReleaseSRWLockExclusive(m); return 0; }
 static inline int pthread_cond_init(pthread_cond_t *c, void *attr) { (void)attr; InitializeConditionVariable(c); return 0; }

@@ -51,6 +51,13 @@ for s in "${SRC[@]}"; do
   fi
   OBJS+=("$(w "$o")")
 done
+# YMusicV4's audio effects (equalizer, bass, virtualizer, preamp, pitch), used by the app's audio effect.
+o="$OUT/audio_fx.obj"
+if [ ! -f "$o" ] || [ "$V4/mse/native/audio_fx.c" -nt "$o" ] || [ "$0" -nt "$o" ]; then
+  echo "cc audio_fx.c"
+  cc /I"$(w "$V4/mse/native")" /Fo"$(w "$o")" "$(w "$V4/mse/native/audio_fx.c")"
+fi
+OBJS+=("$(w "$o")")
 o="$OUT/ymw_glue.obj"
 cc /Fo"$(w "$o")" "$(w "$ROOT/native/ymw_glue.c")"
 OBJS+=("$(w "$o")")

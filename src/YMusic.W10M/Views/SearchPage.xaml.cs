@@ -136,6 +136,8 @@ namespace YMusic.W10M.Views
         {
             suggestSerial++;
             if (string.IsNullOrEmpty(text)) return;
+            // A pasted YouTube link opens what it points to.
+            if (filterParams == null && LinkOpener.TryOpen(text)) { SearchBox.Text = ""; return; }
             query = text;
             SearchBox.Text = text;
             SearchBox.ItemsSource = null;

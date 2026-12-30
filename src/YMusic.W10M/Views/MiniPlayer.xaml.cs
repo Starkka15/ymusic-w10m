@@ -40,13 +40,13 @@ namespace YMusic.W10M.Views
             if (track == null) return;
             TitleText.Text = track.Title ?? "";
             SubtitleText.Text = player.State == "error" ? player.Error : track.Subtitle ?? "";
-            if (shownThumb != track.Thumb)
+            string wanted = Ui.ThumbOr(track.Thumb, track.Id);
+            if (shownThumb != wanted)
             {
-                shownThumb = track.Thumb;
-                Uri uri;
-                var wash = ShowWashAsync(shownThumb);
-                Art.ImageSource = !string.IsNullOrEmpty(shownThumb) && Uri.TryCreate(shownThumb, UriKind.Absolute, out uri)
-                    ? new BitmapImage(uri) { DecodePixelWidth = 88, DecodePixelType = DecodePixelType.Logical } : null;
+                shownThumb = wanted;
+                string thumb = shownThumb;
+                var wash = ShowWashAsync(thumb);
+                Art.ImageSource = Ui.Cover(thumb, track.Id, 176, () => shownThumb == thumb, picture => Art.ImageSource = picture);
             }
             Ring.IsActive = player.Busy;
             PlayButton.Opacity = player.Busy ? 0.35 : 1;

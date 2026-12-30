@@ -253,6 +253,44 @@ namespace YMusic.Core.Media
         private bool poTokenValid = true;
         private Segment cursor;      // the last segment the file holds completely
 
+        /// <summary>
+        /// Where the file stands, to carry on from later: the last whole segment and the byte it ends at.
+        /// Null before the first segment is complete.
+        /// </summary>
+        public string SaveCursor()
+        {
+            var at = cursor;
+            if (at == null || at.IsInit) return null;
+            long length = at.ContentLength > 0 ? at.ContentLength : at.DataOffset + at.TotalRead;
+            return string.Join("|", at.Itag, at.Lmt, at.Index, at.StartMs ?? 0, at.DurationMs ?? 0, at.StartRange + length, Uri.EscapeDataString(at.Xtags ?? ""));
+        }
+
+        /// <summary>
+        /// Picks up a saved download: true when <paramref name="saved"/> belongs to this format and the file
+        /// holds at least that much; the file is then cut back to the end of its last whole segment.
+        /// </summary>
+        public bool RestoreCursor(string saved, SabrFormat audio, Stream file)
+        {
+            try
+            {
+                string[] parts = (saved ?? "").Split('|');
+                if (parts.Length != 7) return false;
+                var at = new Segment
+                {
+                    Itag = int.Parse(parts[0]), Lmt = long.Parse(parts[1]), Index = int.Parse(parts[2]),
+                    StartMs = long.Parse(parts[3]), DurationMs = long.Parse(parts[4]), Xtags = Uri.UnescapeDataString(parts[6]),
+                };
+                long end = long.Parse(parts[5]);
+                if (at.Key != audio.Key || end <= 0 || file.Length < end || end > audio.ContentLength) return false;
+                at.StartRange = 0;
+                at.ContentLength = end;
+                file.SetLength(end);
+                cursor = at;
+                return true;
+            }
+            catch (Exception) { return false; }
+        }
+
         public SabrSession(Action<string> log)
         {
             this.log = log ?? (message => { });

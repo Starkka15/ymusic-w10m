@@ -52,6 +52,12 @@ namespace YMusic.W10M.Views
             {
                 if (section.Length == 0) ShowSection(AppSettings.Instance.LastSection);
                 var ignored = AccountService.Instance.StartAsync();
+                if (LinkOpener.Pending != null)
+                {
+                    string link = LinkOpener.Pending;
+                    LinkOpener.Pending = null;
+                    if (!LinkOpener.TryOpen(link)) Ui.Notify("That link is not something YMusic can open");
+                }
             };
             AccountService.Instance.PropertyChanged += OnAccount;
             AccountService.Instance.AccountChanged += OnAccountChanged;
@@ -112,7 +118,7 @@ namespace YMusic.W10M.Views
 
         private void ShowSection(string key)
         {
-            if (key != "ytmusic" && key != "discover" && key != "play_again" && key != "downloads" && key != "settings") key = "ytmusic";
+            if (key != "ytmusic" && key != "discover" && key != "library" && key != "play_again" && key != "downloads" && key != "settings") key = "ytmusic";
             section = key;
             AppSettings.Instance.LastSection = key;
             MusicTabs.Visibility = key == "ytmusic" ? Visibility.Visible : Visibility.Collapsed;
@@ -120,10 +126,12 @@ namespace YMusic.W10M.Views
             PlayAgainPanel.Visibility = key == "play_again" ? Visibility.Visible : Visibility.Collapsed;
             SettingsPanel.Visibility = key == "settings" ? Visibility.Visible : Visibility.Collapsed;
             DownloadsPanel.Visibility = key == "downloads" ? Visibility.Visible : Visibility.Collapsed;
-            SectionTitle.Text = key == "ytmusic" ? "YouTube Music" : key == "discover" ? "Discover" : key == "play_again" ? "Play again" : key == "downloads" ? "Downloads" : "Settings";
+            LibraryPanel.Visibility = key == "library" ? Visibility.Visible : Visibility.Collapsed;
+            SectionTitle.Text = key == "ytmusic" ? "YouTube Music" : key == "discover" ? "Discover" : key == "library" ? "Library" : key == "play_again" ? "Play again" : key == "downloads" ? "Downloads" : "Settings";
             foreach (ListViewItem item in SectionList.Items) if ((string)item.Tag == key) SectionList.SelectedItem = item;
             if (key == "ytmusic") LoadTab(MusicTabs);
             else if (key == "discover") LoadTab(DiscoverTabs);
+            else if (key == "library") LibraryPanel.Show();
             else if (key == "play_again") ShowSessions();
             else if (key == "downloads") ShowDownloads();
             else SettingsPanel.Show();
@@ -253,7 +261,7 @@ namespace YMusic.W10M.Views
             }
             else
             {
-                if (task.State == "downloading" || task.State == "preparing" || task.State == "queued") add("Pause", () => downloads.Pause(task));
+                if (task.State == "downloading" || task.State == "preparing" || task.State == "encoding" || task.State == "queued") add("Pause", () => downloads.Pause(task));
                 else add(task.State == "paused" ? "Resume" : "Retry", () => downloads.Retry(task));
                 add("Cancel", () => { var ignored = downloads.RemoveAsync(task, false); });
             }

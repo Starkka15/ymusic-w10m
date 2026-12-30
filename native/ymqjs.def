@@ -14,3 +14,16 @@ EXPORTS
     qjs_free
     qjs_set_mse_host
     ymw_run_thread
+    audio_fx_create
+    audio_fx_destroy
+    audio_fx_reset
+    audio_fx_set_rate
+    audio_fx_set_volume
+    audio_fx_set_eq
+    audio_fx_set_bass
+    audio_fx_set_virtualizer
+    audio_fx_set_preamp
+    audio_fx_set_speed
+    audio_fx_set_pitch
+    audio_fx_color
+    audio_fx_stretch

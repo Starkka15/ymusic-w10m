@@ -2,6 +2,7 @@
 // The platform half of the Media Source host: hands the demuxed audio the player's JS buffered to
 // the system decoder through a MediaStreamSource, and reports MediaPlayer's clock back as currentTime.
 using System;
+using System.Threading.Tasks;
 using System.Runtime.InteropServices.WindowsRuntime;
 using Windows.Media;
 using Windows.Media.Core;
@@ -38,6 +39,22 @@ namespace YMusic.W10M.Services
         private MediaStreamSourceSampleRequest pending;
         private MediaStreamSourceSampleRequestDeferral pendingDeferral;
         private string title = "", artist = "", thumb;
+        private RandomAccessStreamReference thumbData;
+
+        // Video (off unless the user turns it on): a second, H.264 stream beside the audio.
+        private readonly Func<bool> videoEnabled;
+        private bool videoRested;                 // the player's JS asked for the picture to rest (audio only)
+        private TrackInfo sourceVideo;            // null: the source has no video stream
+        private MediaSample lastV;
+        private double nextTimeV;
+        private MediaStreamSourceSampleRequest pendingV;
+        private MediaStreamSourceSampleRequestDeferral pendingDeferralV;
+        private DateTime videoWaitSince = DateTime.MinValue;
+
+        public MediaPlayer Player { get { return player; } }
+        public bool HasVideo { get { lock (gate) return sourceVideo != null; } }
+        /// <summary>The source gained or lost its picture. Raised off the UI thread.</summary>
+        public event Action VideoChanged;
 
         public event Action PlayRequested;
         public event Action PauseRequested;
@@ -48,11 +65,13 @@ namespace YMusic.W10M.Services
 
         /// <param name="opusEnabled">Whether Opus is offered to the page right now.</param>
         /// <param name="log">(level, message).</param>
-        public UwpMediaOutput(Func<bool> opusEnabled, Action<string, string> log)
+        public UwpMediaOutput(Func<bool> opusEnabled, Func<bool> videoEnabled, Action<string, string> log)
         {
             this.opusEnabled = opusEnabled;
+            this.videoEnabled = videoEnabled;
             this.log = log;
             player = new MediaPlayer { AutoPlay = false, AudioCategory = MediaPlayerAudioCategory.Media };
+            SoundService.Instance.Attach(player);
             player.MediaFailed += OnMediaFailed;
             player.PlaybackSession.SeekCompleted += (session, args) => { lock (gate) seeking = false; };
             // The transport buttons go through the player's JS (it owns play state), not straight to MediaPlayer.
@@ -142,18 +161,41 @@ namespace YMusic.W10M.Services
             if (live) Try(() => player.PlaybackSession.Position = TimeSpan.FromSeconds(seconds));
         }
 
+        // The picture's track when video is on and decodable here, else null.
+        private TrackInfo WantedVideoLocked()
+        {
+            if (videoRested || !videoEnabled()) return null;
+            var track = core.VideoTrack.Track;
+            return track != null && (track.Codec == "avc1" || track.Codec == "avc3") && track.Width > 0 ? track : null;
+        }
+
         public void Fed(bool audio)
         {
-            if (!audio || core == null) return;
+            if (core == null) return;
             bool create = false;
             lock (gate)
             {
                 var track = core.AudioTrack.Track;
                 if (track == null) return;
-                if (source == null) create = true;
+                var video = WantedVideoLocked();
+                if (source == null)
+                {
+                    // With video on, hold the source a moment for the picture's first bytes so it starts with both.
+                    if (video == null && !videoRested && videoEnabled())
+                    {
+                        if (videoWaitSince == DateTime.MinValue) videoWaitSince = DateTime.UtcNow;
+                        if ((DateTime.UtcNow - videoWaitSince).TotalSeconds < 5) return;
+                    }
+                    create = true;
+                }
                 else if (!SameFormat(track, sourceTrack))
                 {
                     log("I", "audio format changed to " + track.Codec + ", rebuilding the source");
+                    create = true;
+                }
+                else if ((video != null) != (sourceVideo != null))
+                {
+                    log("I", video != null ? "picture arrived, rebuilding the source with video" : "picture off, rebuilding the source as audio only");
                     create = true;
                 }
             }
@@ -183,19 +225,33 @@ namespace YMusic.W10M.Services
                 deferral = DropSourceLocked();
                 startAt = 0;
                 nextTime = 0;
+                nextTimeV = 0;
+                videoWaitSince = DateTime.MinValue;
                 wantPlay = false;
             }
+            if (had) Raise(VideoChanged);
             if (deferral != null) Try(() => deferral.Complete());
             if (had) Try(() => player.Source = null);
         }
 
-        public void RestVideo(bool on) { }
+        public void RestVideo(bool on)
+        {
+            lock (gate)
+            {
+                if (videoRested == on) return;
+                videoRested = on;
+            }
+            Fed(false);
+        }
 
         public bool VideoSize(out int width, out int height)
         {
-            width = 0;
-            height = 0;
-            return false;
+            lock (gate)
+            {
+                width = sourceVideo != null ? sourceVideo.Width : 0;
+                height = sourceVideo != null ? sourceVideo.Height : 0;
+                return sourceVideo != null;
+            }
         }
 
         // Bits: 1 supported, 2 smooth, 4 power efficient.
@@ -205,7 +261,16 @@ namespace YMusic.W10M.Services
             if (type.Contains("mp4a")) return 7;
             if (type.Contains("opus")) return opusEnabled() ? 7 : 0;
             // This build plays audio only, but YouTube's player still wants a video ladder to exist.
-            if (type.Contains("avc1") || type.Contains("avc3")) return height <= 1080 && width <= 1920 ? 7 : 0;
+            if (type.Contains("avc1") || type.Contains("avc3"))
+            {
+                // With video on, nothing above the quality the user picked is offered, so YouTube cannot climb past it.
+                int cap = 1080;
+                if (videoEnabled())
+                {
+                    switch (AppSettings.Instance.VideoQuality) { case "small": cap = 240; break; case "large": cap = 480; break; case "hd720": cap = 720; break; default: cap = 360; break; }
+                }
+                return height <= cap && width <= cap * 16 / 9 + 16 ? 7 : 0;
+            }
             return 0;
         }
 
@@ -231,6 +296,11 @@ namespace YMusic.W10M.Services
             pending = null;
             pendingDeferral = null;
             last = null;
+            if (pendingDeferralV != null) { try { pendingDeferralV.Complete(); } catch (Exception) { } }
+            pendingV = null;
+            pendingDeferralV = null;
+            lastV = null;
+            sourceVideo = null;
             started = false;
             seeking = false;
             return deferral;
@@ -267,7 +337,17 @@ namespace YMusic.W10M.Services
                     log("W", "no decoder mapping for " + track.Codec);
                     return;
                 }
-                created = new MediaStreamSource(new AudioStreamDescriptor(properties)) { CanSeek = true, BufferTime = TimeSpan.Zero };
+                var video = WantedVideoLocked();
+                if (video != null)
+                {
+                    var picture = VideoEncodingProperties.CreateH264();
+                    picture.Width = (uint)video.Width;
+                    picture.Height = (uint)video.Height;
+                    created = new MediaStreamSource(new AudioStreamDescriptor(properties), new VideoStreamDescriptor(picture));
+                }
+                else created = new MediaStreamSource(new AudioStreamDescriptor(properties));
+                created.CanSeek = true;
+                created.BufferTime = TimeSpan.Zero;
                 double duration = core.DeclaredDuration;
                 if (duration > 0 && !double.IsInfinity(duration)) created.Duration = TimeSpan.FromSeconds(duration);
                 created.Starting += OnStarting;
@@ -276,13 +356,18 @@ namespace YMusic.W10M.Services
                 source = created;
                 item = createdItem;
                 sourceTrack = track;
+                sourceVideo = video;
+                videoWaitSince = DateTime.MinValue;
                 startAt = at;
                 nextTime = at;
+                nextTimeV = at;
+                if (video != null) log("I", "video " + video.Codec + " " + video.Width + "x" + video.Height);
                 play = wantPlay;
                 speed = rate;
                 log("I", "source " + track.Codec + " " + track.SampleRate + " Hz x" + track.Channels + " at " + at.ToString("F2") + " s, play=" + play);
             }
             if (deferral != null) Try(() => deferral.Complete());
+            Raise(VideoChanged);
             ApplyDisplay(createdItem);
             Try(() =>
             {
@@ -308,6 +393,8 @@ namespace YMusic.W10M.Services
                 else at = asked.HasValue ? asked.Value.TotalSeconds : nextTime;
                 nextTime = at;
                 last = null;
+                nextTimeV = at;
+                lastV = null;
                 args.Request.SetActualStartPosition(TimeSpan.FromSeconds(at));
             }
             FulfilPending();
@@ -315,6 +402,7 @@ namespace YMusic.W10M.Services
 
         private void OnSampleRequested(MediaStreamSource sender, MediaStreamSourceSampleRequestedEventArgs args)
         {
+            if (args.Request.StreamDescriptor is VideoStreamDescriptor) { OnVideoRequested(sender, args); return; }
             MediaSample sample;
             MediaStreamSourceSampleRequestDeferral stale = null;
             lock (gate)
@@ -333,8 +421,80 @@ namespace YMusic.W10M.Services
             if (sample != null) args.Request.Sample = Wrap(sample);
         }
 
+        private void OnVideoRequested(MediaStreamSource sender, MediaStreamSourceSampleRequestedEventArgs args)
+        {
+            MediaSample sample;
+            MediaStreamSourceSampleRequestDeferral stale = null;
+            lock (gate)
+            {
+                if (sender != source) return;
+                sample = TakeNextVideoLocked();
+                if (sample == null && !VideoAtEndLocked())
+                {
+                    stale = pendingDeferralV;
+                    pendingV = args.Request;
+                    pendingDeferralV = args.Request.GetDeferral();
+                }
+            }
+            if (stale != null) Try(() => stale.Complete());
+            if (sample != null) args.Request.Sample = WrapVideo(sample);
+        }
+
+        private void FulfilPendingVideo()
+        {
+            MediaStreamSourceSampleRequest request;
+            MediaStreamSourceSampleRequestDeferral deferral;
+            MediaSample sample;
+            lock (gate)
+            {
+                if (pendingV == null) return;
+                sample = TakeNextVideoLocked();
+                if (sample == null && !VideoAtEndLocked()) return;
+                request = pendingV;
+                deferral = pendingDeferralV;
+                pendingV = null;
+                pendingDeferralV = null;
+            }
+            Try(() =>
+            {
+                if (sample != null) request.Sample = WrapVideo(sample);
+                deferral.Complete();
+            });
+        }
+
+        // Frames go out in decode order; after a start or a seek the first one is the key frame at or before the playhead.
+        private MediaSample TakeNextVideoLocked()
+        {
+            var buffer = core.VideoTrack;
+            MediaSample sample = lastV != null ? buffer.NextAfter(lastV) : null;
+            if (sample == null) sample = buffer.At(buffer.IndexAt(nextTimeV));
+            if (sample == null) return null;
+            if (lastV != null && sample.Dts <= lastV.Dts + 1e-5) return null;
+            if (lastV == null && !sample.Sync) return null;
+            lastV = sample;
+            nextTimeV = sample.Dts + sample.Duration;
+            return sample;
+        }
+
+        private bool VideoAtEndLocked()
+        {
+            if (core.StreamEnded) return true;
+            double duration = core.DeclaredDuration;
+            return duration > 0 && nextTimeV >= duration - 0.3;
+        }
+
+        private static MediaStreamSample WrapVideo(MediaSample sample)
+        {
+            var wrapped = MediaStreamSample.CreateFromBuffer(H264.ToByteStream(sample).AsBuffer(), TimeSpan.FromSeconds(Math.Max(0, sample.Pts)));
+            wrapped.DecodeTimestamp = TimeSpan.FromSeconds(Math.Max(0, sample.Dts));
+            wrapped.Duration = TimeSpan.FromSeconds(sample.Duration);
+            wrapped.KeyFrame = sample.Sync;
+            return wrapped;
+        }
+
         private void FulfilPending()
         {
+            FulfilPendingVideo();
             MediaStreamSourceSampleRequest request;
             MediaStreamSourceSampleRequestDeferral deferral;
             MediaSample sample;
@@ -394,14 +554,36 @@ namespace YMusic.W10M.Services
 
         // ---- lock screen / volume flyout ----
 
-        public void SetNowPlaying(string newTitle, string newArtist, string newThumb)
+        public void SetNowPlaying(string newTitle, string newArtist, string newThumb, string videoId = null)
         {
             MediaPlaybackItem current;
+            string key = (newThumb ?? "") + "|" + (videoId ?? "");
+            bool same;
             lock (gate)
             {
                 title = newTitle ?? "";
                 artist = newArtist ?? "";
-                thumb = newThumb;
+                same = thumb == key && thumbData != null;
+                if (!same) thumbData = null;
+                thumb = key;
+                current = item;
+            }
+            if (current != null) ApplyDisplay(current);
+            if (!same) { var loading = LoadThumbAsync(key, newThumb, videoId); }
+        }
+
+        // The system's own fetch of a web picture does not always come through; the app loads it and hands over the bytes.
+        private async Task LoadThumbAsync(string key, string url, string videoId)
+        {
+            RandomAccessStreamReference loaded = null;
+            try { loaded = await ArtCache.ReferenceAsync(url, videoId).ConfigureAwait(false); }
+            catch (Exception error) { log("W", "cover: " + error.Message); }
+            if (loaded == null) { log("W", "no cover for the lock screen: " + key); return; }
+            MediaPlaybackItem current;
+            lock (gate)
+            {
+                if (thumb != key) return;   // another song by now
+                thumbData = loaded;
                 current = item;
             }
             if (current != null) ApplyDisplay(current);
@@ -409,12 +591,13 @@ namespace YMusic.W10M.Services
 
         private void ApplyDisplay(MediaPlaybackItem target)
         {
-            string showTitle, showArtist, showThumb;
+            string showTitle, showArtist;
+            RandomAccessStreamReference showThumb;
             lock (gate)
             {
                 showTitle = title;
                 showArtist = artist;
-                showThumb = thumb;
+                showThumb = thumbData;
             }
             Try(() =>
             {
@@ -422,9 +605,7 @@ namespace YMusic.W10M.Services
                 display.Type = MediaPlaybackType.Music;
                 display.MusicProperties.Title = showTitle;
                 display.MusicProperties.Artist = showArtist;
-                Uri uri;
-                if (!string.IsNullOrEmpty(showThumb) && Uri.TryCreate(showThumb, UriKind.Absolute, out uri))
-                    display.Thumbnail = RandomAccessStreamReference.CreateFromUri(uri);
+                display.Thumbnail = showThumb;
                 target.ApplyDisplayProperties(display);
             });
         }

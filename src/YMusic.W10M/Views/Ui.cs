@@ -103,6 +103,35 @@ namespace YMusic.W10M.Views
         private static readonly Dictionary<string, Color> tints = new Dictionary<string, Color>();
 
         /// <summary>The cover's leading color, toned to sit behind text in the current theme; null when it cannot be read.</summary>
+        /// <summary>The song's picture link, or the video's own thumbnail when it has none.</summary>
+        public static string ThumbOr(string url, string id)
+        {
+            if (!string.IsNullOrEmpty(url)) return url;
+            return ArtCache.Instance.Cached(id) ?? (ArtCache.IsVideoId(id) ? ArtCache.Remote(id) : null);
+        }
+
+        /// <summary>A song's picture. When the link is missing or does not load, the video's own thumbnail is shown instead.</summary>
+        public static ImageSource Cover(string url, string id, int width, Func<bool> stillShown, Action<ImageSource> swap)
+        {
+            string fallback = ArtCache.Instance.Cached(id) ?? (ArtCache.IsVideoId(id) ? ArtCache.Remote(id) : null);
+            Uri uri;
+            if (string.IsNullOrEmpty(url) || !Uri.TryCreate(url, UriKind.Absolute, out uri))
+            {
+                if (fallback == null) return null;
+                url = fallback;
+                uri = new Uri(fallback);
+            }
+            var image = new BitmapImage(uri) { DecodePixelWidth = width };
+            string shown = url;
+            image.ImageFailed += (sender, e) =>
+            {
+                AppLog.Warn("art", "picture did not load (" + e.ErrorMessage + "): " + shown);
+                if (fallback == null || fallback == shown || !stillShown()) return;
+                swap(new BitmapImage(new Uri(fallback)) { DecodePixelWidth = width });
+            };
+            return image;
+        }
+
         public static async Task<Color?> TintAsync(string url)
         {
             if (string.IsNullOrEmpty(url)) return null;
@@ -111,7 +140,7 @@ namespace YMusic.W10M.Views
             try
             {
                 Uri uri;
-                if (!Uri.TryCreate(url, UriKind.Absolute, out uri) || !uri.Scheme.StartsWith("http")) return null;
+                if (!Uri.TryCreate(url, UriKind.Absolute, out uri) || !(uri.Scheme.StartsWith("http") || uri.Scheme == "ms-appdata")) return null;
                 using (var stream = await RandomAccessStreamReference.CreateFromUri(uri).OpenReadAsync())
                 {
                     var decoder = await BitmapDecoder.CreateAsync(stream);
@@ -192,6 +221,12 @@ namespace YMusic.W10M.Views
         public static void ApplyTheme()
         {
             string theme = AppSettings.Instance.Theme;
+            if (theme == "system")
+            {
+                // The phone's own light or dark setting, read from its background color.
+                var back = new Windows.UI.ViewManagement.UISettings().GetColorValue(Windows.UI.ViewManagement.UIColorType.Background);
+                theme = back.R + back.G + back.B > 380 ? "light" : "dark";
+            }
             bool light = theme == "light";
             Color page, panel, dim, art, chip;
             if (light) { page = Hex("F6F6F8", Colors.White); panel = Hex("E6E6EC", Colors.White); dim = Hex("5E5E6C", Colors.Gray); art = Hex("D4D4DE", Colors.Gray); chip = Hex("DADAE4", Colors.Gray); }

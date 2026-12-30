@@ -90,12 +90,10 @@ namespace YMusic.W10M.Views
 
         private void OnQueue(object sender, RoutedEventArgs e) { PlayerService.Instance.AddToQueue(Feed.Tracks); }
 
-        private async void OnDownload(object sender, RoutedEventArgs e)
+        private void OnDownload(object sender, RoutedEventArgs e)
         {
             var tracks = Feed.Tracks;
-            if (tracks.Count == 0) return;
-            var dialog = new ContentDialog { Title = "Download", Content = "Download the " + tracks.Count + " songs shown here to this phone?", PrimaryButtonText = "Download", SecondaryButtonText = "Cancel" };
-            if (await dialog.ShowAsync() == ContentDialogResult.Primary) ItemMenu.Download(tracks);
+            if (tracks.Count > 0) ItemMenu.Download(tracks, true);
         }
 
         private void OnShare(object sender, RoutedEventArgs e)

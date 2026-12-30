@@ -22,8 +22,22 @@ here is the host around them, written for UWP, and the interface.
   SponsorBlock service (hashed lookup).
 - Opus audio (YouTube's better stream), falling back to AAC by itself if the phone cannot decode it.
 
-Audio only, by design: this is a music app and does not play video. Not done yet: the local music
-library, equalizer and pitch. Left out on
+- Local library: the phone's own music by song, album, artist, genre and folder, with local playlists
+  (create, arrange, back up, restore, import .m3u/.wpl) and automatic ones.
+- Equalizer (ten bands, presets), bass, stereo width, volume trim, speed and pitch, using YMusic's own
+  effects code.
+- Download options: M4A, MP3 (encoded on the phone with LAME) or Opus, quality, file name, and a
+  checklist for playlists and albums. An interrupted or paused download carries on where it stopped.
+- YouTube links: paste one into search or share it to YMusic from another app.
+- Arrange the queue by dragging; captions on the now-playing page.
+
+This is a music app first. Video is a secondary feature: it is off by default, and can be turned on
+from the now-playing menu or Settings (H.264, up to 720p, tap for full screen). Songs played from the
+phone stay audio only. Known limit: with video on, the app keeps streaming the picture when the screen
+is off or the app is in the background; it does not drop to audio by itself, so turn video off to save
+data.
+
+Not done yet: custom home feeds. Left out on
 purpose: Ymix, remote play, device linking, the YMusic account, donations and telemetry, which all
 depend on upstream's own server.
 
@@ -55,6 +69,9 @@ Then:
 which builds `ymqjs.dll` for ARM, the app with .NET Native, and writes a signed `YMusic_ARM.appx`
 with its framework packages in `Dependencies\arm`. `tools\build-native.sh` reads `YMW_LLVM`,
 `YMW_VC` and `YMW_SDK` when the tools are not where it expects them.
+
+MP3 downloads need `ymlame.dll`: unpack the LAME 3.100 source into `build\lame\lame-3.100` (or
+point `YMW_LAME_DIR` at it) and run `tools/build-lame.sh arm` once before `build.ps1`.
 
 The engine bundles were last built from YMusicV4 4.0.30 (commit 5a98844).
 

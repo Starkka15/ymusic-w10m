@@ -118,14 +118,63 @@ namespace HostTest
                 started = DateTime.UtcNow;
                 var load = await player.JsonCommandAsync("player/load", new JObject
                 {
-                    ["videoId"] = videoId, ["audioOnly"] = true, ["playWhenReady"] = true, ["speed"] = "1.0", ["pitch"] = "1.0", ["loop"] = false,
+                    ["videoId"] = videoId, ["audioOnly"] = Array.IndexOf(args, "--video") < 0, ["quality"] = "medium", ["width"] = 640, ["height"] = 360,
+                    ["playWhenReady"] = true, ["speed"] = "1.0", ["pitch"] = "1.0", ["loop"] = false,
                 });
                 Console.WriteLine("player/load in " + (int)(DateTime.UtcNow - started).TotalMilliseconds + "ms: " + load.ToString(Formatting.None));
                 await Task.Delay(Array.IndexOf(args, "--short") >= 0 ? 3000 : 20000);
                 Console.WriteLine(mse.Summary());
+                if (Array.IndexOf(args, "--video") >= 0)
+                {
+                    // The picture as the phone would hand it to its decoder: the buffered frames in byte-stream form.
+                    var videoTrack = mse.Core.VideoTrack;
+                    var info = videoTrack.Track;
+                    Console.WriteLine("video track: " + (info == null ? "none" : info.Codec + " " + info.Width + "x" + info.Height + " private=" + info.CodecPrivate.Length));
+                    string h264 = Path.Combine(data, "video.h264");
+                    int frames = 0, keys = 0;
+                    using (var file = File.Create(h264))
+                    {
+                        var sample = videoTrack.At(videoTrack.IndexAt(0.0));
+                        while (sample != null && frames < 600)
+                        {
+                            byte[] bytes = YMusic.Core.Media.H264.ToByteStream(sample);
+                            file.Write(bytes, 0, bytes.Length);
+                            frames++;
+                            if (sample.Sync) keys++;
+                            sample = videoTrack.NextAfter(sample);
+                        }
+                    }
+                    Console.WriteLine("wrote " + frames + " frames (" + keys + " key) to " + h264);
+                }
                 stop.Cancel();
                 try { await listening; } catch (Exception error) { Console.WriteLine("listen ended: " + error); }
                 await player.CloseAsync();
+            }
+            else if (mode == "mp3")
+            {
+                // Encodes ten seconds of a two-tone stereo test signal with each of upstream's three encodings.
+                string folder = Path.Combine(Path.GetTempPath(), "ymusic-hosttest");
+                Directory.CreateDirectory(folder);
+                string wav = Path.Combine(folder, "tone.wav");
+                const int Rate = 44100, Seconds = 10;
+                using (var writer = new BinaryWriter(File.Create(wav)))
+                {
+                    int bytes = Rate * Seconds * 4;
+                    writer.Write(System.Text.Encoding.ASCII.GetBytes("RIFF")); writer.Write(36 + bytes); writer.Write(System.Text.Encoding.ASCII.GetBytes("WAVEfmt "));
+                    writer.Write(16); writer.Write((short)1); writer.Write((short)2); writer.Write(Rate); writer.Write(Rate * 4); writer.Write((short)4); writer.Write((short)16);
+                    writer.Write(System.Text.Encoding.ASCII.GetBytes("data")); writer.Write(bytes);
+                    for (int i = 0; i < Rate * Seconds; i++)
+                    {
+                        writer.Write((short)(Math.Sin(2 * Math.PI * 440 * i / Rate) * 12000));
+                        writer.Write((short)(Math.Sin(2 * Math.PI * 660 * i / Rate) * 12000));
+                    }
+                }
+                foreach (string quality in new[] { "save", "medium", "best" })
+                {
+                    string mp3 = Path.Combine(folder, "tone-" + quality + ".mp3");
+                    YMusic.Core.Media.Mp3Encoder.Encode(wav, mp3, quality, "Test tone é", "HostTest", "dQw4w9WgXcQ", null, null, System.Threading.CancellationToken.None);
+                    Console.WriteLine(quality + ": " + new FileInfo(mp3).Length + " bytes -> " + mp3);
+                }
             }
             else if (mode == "download")
             {
@@ -157,6 +206,39 @@ namespace HostTest
                 using (var file = new FileStream(target, FileMode.Create, FileAccess.ReadWrite))
                     await new YMusic.Core.Media.SabrSession(message => Console.WriteLine(message)).DownloadAsync(http, spec, audio, file, null, CancellationToken.None);
                 Console.WriteLine("downloaded " + new FileInfo(target).Length + " of " + audio.ContentLength + " bytes in " + (int)(DateTime.UtcNow - started).TotalMilliseconds + "ms -> " + target);
+                if (codec == "opus")
+                {
+                    string oggPath = Path.Combine(data, videoId + ".opus");
+                    using (var input = File.OpenRead(target))
+                    using (var output = File.Create(oggPath))
+                        YMusic.Core.Media.OggOpus.FromWebm(input, output, spec.Title, spec.Author, videoId);
+                    Console.WriteLine("ogg " + new FileInfo(oggPath).Length + " bytes -> " + oggPath);
+                }
+                if (Array.IndexOf(args, "--resume") >= 0)
+                {
+                    // Stop a second download partway, carry on from its saved position, and compare with the whole one.
+                    string again = target + ".resumed";
+                    string saved = null;
+                    var halt = new CancellationTokenSource();
+                    var first = new YMusic.Core.Media.SabrSession(message => { });
+                    using (var file = new FileStream(again, FileMode.Create, FileAccess.ReadWrite))
+                    {
+                        try { await first.DownloadAsync(http, spec, audio, file, (done, total) => { if (done > total / 3) halt.Cancel(); }, halt.Token); }
+                        catch (OperationCanceledException) { }
+                        saved = first.SaveCursor();
+                        Console.WriteLine("stopped at " + file.Length + " bytes, cursor " + saved);
+                    }
+                    var second = new YMusic.Core.Media.SabrSession(message => { });
+                    using (var file = new FileStream(again, FileMode.Open, FileAccess.ReadWrite))
+                    {
+                        bool restored = second.RestoreCursor(saved, audio, file);
+                        Console.WriteLine("restored=" + restored + " file cut to " + file.Length);
+                        if (!restored) file.SetLength(0);
+                        await second.DownloadAsync(http, spec, audio, file, null, CancellationToken.None);
+                    }
+                    bool same = File.ReadAllBytes(target).SequenceEqual(File.ReadAllBytes(again));
+                    Console.WriteLine("resumed file " + new FileInfo(again).Length + " bytes, identical to the whole download: " + same);
+                }
                 await player.CloseAsync();
             }
             await main.CloseAsync();

@@ -45,7 +45,7 @@ namespace YMusic.W10M.Services
             });
             http = new WinRtHttpBackend();
             cache = new DiskCacheStore(Path.Combine(ApplicationData.Current.LocalCacheFolder.Path, "engine-cache"));
-            Output = new UwpMediaOutput(() => AppSettings.Instance.Opus, (level, message) => AppLog.Write(level, "output", message));
+            Output = new UwpMediaOutput(() => AppSettings.Instance.Opus, () => AppSettings.Instance.Video, (level, message) => AppLog.Write(level, "output", message));
             Mse = new MseCore(Output, message => AppLog.Warn("mse", message));
             Output.Attach(Mse);
         }

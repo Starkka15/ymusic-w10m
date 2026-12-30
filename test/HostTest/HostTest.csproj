@@ -13,5 +13,6 @@
     <Compile Include="..\..\src\YMusic.Core\**\*.cs" LinkBase="Core" />
     <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
     <None Include="..\..\build\native\x64desk\ymqjs.dll" CopyToOutputDirectory="PreserveNewest" Link="ymqjs.dll" />
+    <None Include="..\..\build\native\x64desk\ymlame.dll" CopyToOutputDirectory="PreserveNewest" Link="ymlame.dll" Condition="Exists('..\..\build\native\x64desk\ymlame.dll')" />
   </ItemGroup>
 </Project>

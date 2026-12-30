@@ -64,6 +64,18 @@ namespace YMusic.W10M.Services
         public string Theme { get { return AppString("app.theme", "dark"); } set { AppSet("app.theme", value); } }
         /// <summary>RRGGBB, empty for the default.</summary>
         public string Accent { get { return AppString("theme.accent", ""); } set { AppSet("theme.accent", value); } }
+        /// <summary>m4a or mp3.</summary>
+        public string DownloadFormat { get { return AppString("download.format", "m4a"); } set { AppSet("download.format", value); } }
+        /// <summary>best, medium or save.</summary>
+        public string DownloadQuality { get { return AppString("download.quality", "best"); } set { AppSet("download.quality", value); } }
+        /// <summary>Quick download: start with the saved format and quality without asking.</summary>
+        public bool DownloadQuick { get { return AppBool("download.quick", false); } set { AppSet("download.quick", value); } }
+        /// <summary>Show the video's picture on the now-playing page (streams only). Off: audio only, as before.</summary>
+        public bool Video { get { return AppBool("video.on", false); } set { AppSet("video.on", value); } }
+        /// <summary>YouTube's quality name: small (240p), medium (360p), large (480p), hd720.</summary>
+        public string VideoQuality { get { return AppString("video.quality", "medium"); } set { AppSet("video.quality", value); } }
+        /// <summary>Show captions (often the lyrics) on the now-playing page when the video has them.</summary>
+        public bool Captions { get { return AppBool("captions.on", false); } set { AppSet("captions.on", value); } }
         public string LastSection { get { return AppString("nav.lastSection", "ytmusic"); } set { AppSet("nav.lastSection", value); } }
 
         // The engine reads these two itself, through the settings protocol.

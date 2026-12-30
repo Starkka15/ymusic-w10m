@@ -24,6 +24,7 @@ namespace YMusic.W10M.Services
         public LocalPlayer()
         {
             player = new MediaPlayer { AutoPlay = false, AudioCategory = MediaPlayerAudioCategory.Media };
+            SoundService.Instance.Attach(player);
             var commands = player.CommandManager;
             commands.IsEnabled = true;
             commands.NextBehavior.EnablingRule = MediaCommandEnablingRule.Always;
@@ -43,7 +44,7 @@ namespace YMusic.W10M.Services
 
         private static void Raise(Action handler) { if (handler != null) handler(); }
 
-        public async Task OpenAsync(string path, string title, string artist, string thumb, long startMs, bool play, double rate)
+        public async Task OpenAsync(string path, string title, string artist, string thumb, string videoId, long startMs, bool play, double rate)
         {
             int mine = ++serial;
             Active = true;
@@ -54,13 +55,26 @@ namespace YMusic.W10M.Services
             display.Type = MediaPlaybackType.Music;
             display.MusicProperties.Title = title ?? "";
             display.MusicProperties.Artist = artist ?? "";
-            Uri uri;
-            if (!string.IsNullOrEmpty(thumb) && Uri.TryCreate(thumb, UriKind.Absolute, out uri)) display.Thumbnail = RandomAccessStreamReference.CreateFromUri(uri);
             item.ApplyDisplayProperties(display);
             player.Source = item;
+            var cover = ShowCoverAsync(item, mine, thumb, videoId);
             player.PlaybackSession.PlaybackRate = rate;
             if (startMs > 0) player.PlaybackSession.Position = TimeSpan.FromMilliseconds(startMs);
             if (play) player.Play();
+        }
+
+        // The picture for the lock screen arrives after the song has started, so a slow fetch never holds playback.
+        private async Task ShowCoverAsync(MediaPlaybackItem item, int mine, string thumb, string videoId)
+        {
+            try
+            {
+                var picture = await ArtCache.ReferenceAsync(thumb, videoId);
+                if (picture == null || mine != serial) return;
+                var display = item.GetDisplayProperties();
+                display.Thumbnail = picture;
+                item.ApplyDisplayProperties(display);
+            }
+            catch (Exception error) { AppLog.Warn("art", "lock screen cover: " + error.Message); }
         }
 
         public void Play() { if (Active) player.Play(); }

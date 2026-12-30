@@ -14,6 +14,7 @@
 
             <TextBlock Text="Appearance" FontSize="18" FontWeight="SemiBold" Margin="0,24,0,0" />
             <ComboBox x:Name="ThemeBox" Header="Theme" Margin="0,8,0,0" MinWidth="200" SelectionChanged="OnTheme">
+                <ComboBoxItem Content="Same as the phone" Tag="system" />
                 <ComboBoxItem Content="Dark" Tag="dark" />
                 <ComboBoxItem Content="Black (AMOLED)" Tag="amoled" />
                 <ComboBoxItem Content="Light" Tag="light" />
@@ -29,9 +30,31 @@
             <TextBlock x:Name="LocaleStatus" FontSize="12" Foreground="{StaticResource DimBrush}" Margin="0,4,0,0" TextWrapping="Wrap" />
 
             <TextBlock Text="Playback" FontSize="18" FontWeight="SemiBold" Margin="0,24,0,0" />
+            <Button Content="Equalizer, speed and pitch" Style="{StaticResource Pill}" Height="40" Margin="0,8,0,0" Click="OnSound" />
             <ToggleSwitch x:Name="StableSwitch" Header="Stable volume (evens out loud and quiet songs)" Margin="0,8,0,0" Toggled="OnStable" />
             <ToggleSwitch x:Name="SponsorSwitch" Header="Skip sponsor and non-music segments (SponsorBlock)" Margin="0,8,0,0" Toggled="OnSponsor" />
+            <ToggleSwitch x:Name="VideoSwitch" Header="Show video on the now-playing page (keeps streaming the picture with the screen off, so it uses more data and battery)" Margin="0,8,0,0" Toggled="OnVideo" />
+            <ComboBox x:Name="VideoQualityBox" Header="Video quality" HorizontalAlignment="Stretch" Margin="0,8,0,0" SelectionChanged="OnVideoQuality">
+                <ComboBoxItem Content="240p" Tag="small" />
+                <ComboBoxItem Content="360p" Tag="medium" />
+                <ComboBoxItem Content="480p" Tag="large" />
+                <ComboBoxItem Content="720p" Tag="hd720" />
+            </ComboBox>
             <ToggleSwitch x:Name="OpusSwitch" Header="Opus audio (better quality; turns itself off if this phone cannot decode it)" Margin="0,8,0,0" Toggled="OnOpus" />
+
+            <TextBlock Text="Downloads" FontSize="18" FontWeight="SemiBold" Margin="0,24,0,0" />
+            <ToggleSwitch x:Name="QuickSwitch" Header="Quick download (start right away with the format and quality below)" Margin="0,8,0,0" Toggled="OnQuick" />
+            <ComboBox x:Name="FormatBox" Header="Format" HorizontalAlignment="Stretch" Margin="0,8,0,0" SelectionChanged="OnDownloadFormat">
+                <ComboBoxItem Content="M4A (AAC, as YouTube made it)" Tag="m4a" />
+                <ComboBoxItem Content="MP3 (encoded on this phone, slower)" Tag="mp3" />
+                <ComboBoxItem Content="Opus (YouTube's best audio, saved as .opus)" Tag="opus" />
+            </ComboBox>
+            <ComboBox x:Name="QualityBox" Header="Quality" HorizontalAlignment="Stretch" Margin="0,8,0,0" SelectionChanged="OnDownloadQuality">
+                <ComboBoxItem Content="Best" Tag="best" />
+                <ComboBoxItem Content="Medium" Tag="medium" />
+                <ComboBoxItem Content="Data saver" Tag="save" />
+            </ComboBox>
+            <TextBlock Text="Songs are saved to Music\YMusic on this phone." TextWrapping="Wrap" FontSize="12" Foreground="{StaticResource DimBrush}" Margin="0,6,0,0" />
 
             <TextBlock Text="About" FontSize="18" FontWeight="SemiBold" Margin="0,24,0,0" />
             <TextBlock Text="YMusic for Windows 10 Mobile" Margin="0,8,0,0" />

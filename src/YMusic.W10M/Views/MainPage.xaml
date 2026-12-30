@@ -81,6 +81,7 @@
                 <ListView x:Name="SectionList" Grid.Row="1" IsItemClickEnabled="True" SelectionMode="Single" ItemClick="OnSectionClick">
                     <ListViewItem Tag="ytmusic"><StackPanel Orientation="Horizontal"><SymbolIcon Symbol="Audio" /><TextBlock Text="YouTube Music" Margin="16,0,0,0" /></StackPanel></ListViewItem>
                     <ListViewItem Tag="discover"><StackPanel Orientation="Horizontal"><SymbolIcon Symbol="Video" /><TextBlock Text="Discover" Margin="16,0,0,0" /></StackPanel></ListViewItem>
+                    <ListViewItem Tag="library"><StackPanel Orientation="Horizontal"><SymbolIcon Symbol="Library" /><TextBlock Text="Library" Margin="16,0,0,0" /></StackPanel></ListViewItem>
                     <ListViewItem Tag="play_again"><StackPanel Orientation="Horizontal"><SymbolIcon Symbol="Clock" /><TextBlock Text="Play again" Margin="16,0,0,0" /></StackPanel></ListViewItem>
                     <ListViewItem Tag="downloads"><StackPanel Orientation="Horizontal"><SymbolIcon Symbol="Download" /><TextBlock Text="Downloads" Margin="16,0,0,0" /></StackPanel></ListViewItem>
                     <ListViewItem Tag="settings"><StackPanel Orientation="Horizontal"><SymbolIcon Symbol="Setting" /><TextBlock Text="Settings" Margin="16,0,0,0" /></StackPanel></ListViewItem>
@@ -142,6 +143,7 @@
                 <TextBlock x:Name="DownloadsEmpty" Grid.Row="1" Text="Nothing downloaded yet. Use Download in a song's menu; songs are saved to Music\YMusic on this phone." TextWrapping="Wrap" TextAlignment="Center"
                            Margin="24" VerticalAlignment="Center" Foreground="{StaticResource DimBrush}" Visibility="Collapsed" />
             </Grid>
+            <views:LibraryView x:Name="LibraryPanel" Grid.Row="1" Visibility="Collapsed" />
             <views:SettingsView x:Name="SettingsPanel" Grid.Row="1" Visibility="Collapsed" />
             <views:MiniPlayer Grid.Row="2" />
         </Grid>

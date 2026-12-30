@@ -34,6 +34,21 @@ namespace YMusic.W10M.Views
         }
 
         /// <summary>Called when the section comes on screen.</summary>
+        private void OnSound(object sender, Windows.UI.Xaml.RoutedEventArgs e) { if (Ui.Frame != null) Ui.Frame.Navigate(typeof(SoundPage)); }
+
+        private void OnQuick(object sender, Windows.UI.Xaml.RoutedEventArgs e) { if (shown) AppSettings.Instance.DownloadQuick = QuickSwitch.IsOn; }
+        private void OnDownloadFormat(object sender, SelectionChangedEventArgs e) { var item = FormatBox.SelectedItem as ComboBoxItem; if (shown && item != null) AppSettings.Instance.DownloadFormat = (string)item.Tag; }
+        private void OnDownloadQuality(object sender, SelectionChangedEventArgs e) { var item = QualityBox.SelectedItem as ComboBoxItem; if (shown && item != null) AppSettings.Instance.DownloadQuality = (string)item.Tag; }
+
+        private void OnVideo(object sender, Windows.UI.Xaml.RoutedEventArgs e) { if (!shown) return; AppSettings.Instance.Video = VideoSwitch.IsOn; PlayerService.Instance.ApplyVideo(); }
+        private void OnVideoQuality(object sender, SelectionChangedEventArgs e)
+        {
+            var item = VideoQualityBox.SelectedItem as ComboBoxItem;
+            if (!shown || item == null) return;
+            AppSettings.Instance.VideoQuality = (string)item.Tag;
+            if (AppSettings.Instance.Video) PlayerService.Instance.ApplyVideo();
+        }
+
         public void Show()
         {
             shown = false;
@@ -44,6 +59,11 @@ namespace YMusic.W10M.Views
             SponsorSwitch.IsOn = settings.SponsorBlock;
             OpusSwitch.IsOn = settings.Opus;
             VerboseSwitch.IsOn = settings.VerboseLog;
+            VideoSwitch.IsOn = settings.Video;
+            foreach (ComboBoxItem item in VideoQualityBox.Items) if ((string)item.Tag == settings.VideoQuality) VideoQualityBox.SelectedItem = item;
+            QuickSwitch.IsOn = settings.DownloadQuick;
+            foreach (ComboBoxItem item in FormatBox.Items) if ((string)item.Tag == settings.DownloadFormat) FormatBox.SelectedItem = item;
+            foreach (ComboBoxItem item in QualityBox.Items) if ((string)item.Tag == settings.DownloadQuality) QualityBox.SelectedItem = item;
             ShowAccents();
             ShowAccount();
             shown = true;
@@ -212,7 +232,7 @@ namespace YMusic.W10M.Views
             {
                 TextWrapping = TextWrapping.Wrap, FontSize = 13,
                 Text = "YMusic (engine, player glue): GNU GPL 3.0, ymusic-io.\n\nQuickJS: MIT, Fabrice Bellard and Charlie Gordon.\n\n" +
-                       "Newtonsoft.Json: MIT, James Newton-King.\n\nSponsorBlock data: CC BY-NC-SA 4.0, sponsor.ajay.app.\n\nThis port: GNU GPL 3.0.",
+                       "LAME 3.100 (MP3 encoding, shipped as its own library ymlame.dll): LGPL 2.0 or later, The LAME Project.\n\nNewtonsoft.Json: MIT, James Newton-King.\n\nSponsorBlock data: CC BY-NC-SA 4.0, sponsor.ajay.app.\n\nThis port: GNU GPL 3.0.",
             };
             await new ContentDialog { Title = "Open-source licenses", Content = new ScrollViewer { Content = text }, PrimaryButtonText = "Close" }.ShowAsync();
         }

@@ -24,6 +24,10 @@ namespace YMusic.W10M.Models
         public string RemoveToken { get; set; }
         /// <summary>A file on this phone (a download) to play in place of the stream.</summary>
         public string LocalPath { get; set; }
+        /// <summary>The album of a song from the phone's own library.</summary>
+        public string Album { get; set; }
+        /// <summary>A file with no YouTube id: it has no stream, radio, link or online actions.</summary>
+        public bool LocalOnly { get { return !string.IsNullOrEmpty(Id) && Id[0] == '@'; } }
 
         public bool Playable { get { return Kind == "video" && !string.IsNullOrEmpty(Id); } }
         /// <summary>Square art corners: round for artists and channels.</summary>
@@ -34,6 +38,7 @@ namespace YMusic.W10M.Models
         {
             get
             {
+                if (LocalOnly) return "";
                 if (Kind == "video") return "https://www.youtube.com/watch?v=" + Id;
                 if (!string.IsNullOrEmpty(Url) && Url.StartsWith("/ytmusic/browse?id=")) return "https://music.youtube.com/browse/" + Url.Substring(19);
                 if (!string.IsNullOrEmpty(Url) && Url.StartsWith("/")) return "https://www.youtube.com" + Url;
@@ -50,6 +55,7 @@ namespace YMusic.W10M.Models
             if (!string.IsNullOrEmpty(ChannelTitle)) o["channelTitle"] = ChannelTitle;
             if (Live) o["live"] = true;
             if (!string.IsNullOrEmpty(LocalPath)) o["localPath"] = LocalPath;
+            if (!string.IsNullOrEmpty(Album)) o["album"] = Album;
             var thumbs = new JArray();
             if (!string.IsNullOrEmpty(Thumb)) thumbs.Add(new JObject { ["url"] = Thumb, ["w"] = 200 });
             if (!string.IsNullOrEmpty(ThumbLarge) && ThumbLarge != Thumb) thumbs.Add(new JObject { ["url"] = ThumbLarge, ["w"] = 800 });
@@ -82,6 +88,7 @@ namespace YMusic.W10M.Models
                 Live = (bool?)raw["live"] ?? false,
                 RemoveToken = (string)raw["removeToken"],
                 LocalPath = (string)raw["localPath"],
+                Album = (string)raw["album"],
             };
             PickThumbs(raw["thumbs"] as JArray, item);
             return item;

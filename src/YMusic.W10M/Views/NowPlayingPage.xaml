@@ -39,12 +39,15 @@
             <AppBarButton Icon="Add" Label="add to playlist" Click="OnAddToPlaylist" />
             <AppBarButton Icon="ReShare" Label="share" Click="OnShare" />
             <CommandBar.SecondaryCommands>
-                <AppBarButton Label="speed" Click="OnSpeed" />
+                <AppBarButton Label="equalizer and speed" Click="OnSound" />
                 <AppBarButton Label="start radio" Click="OnRadio" />
                 <AppBarButton Label="go to artist" Click="OnArtist" />
                 <AppBarButton Label="details and comments" Click="OnDetails" />
                 <AppBarButton Label="download" Click="OnDownload" />
                 <AppBarButton Label="search lyrics" Click="OnLyrics" />
+                <AppBarButton Label="captions" Click="OnCaptions" />
+                <AppBarButton x:Name="VideoButton" Label="show video" Click="OnVideoToggle" />
+                <AppBarButton x:Name="ArrangeButton" Label="arrange queue" Click="OnArrangeQueue" />
                 <AppBarButton Label="save queue as playlist" Click="OnSaveQueue" />
                 <AppBarButton Label="reload player" Click="OnReload" />
             </CommandBar.SecondaryCommands>
@@ -63,6 +66,10 @@
                     <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
                 <Grid x:Name="ArtHost" Margin="0,8,0,8" SizeChanged="OnArtHostSized">
+                    <MediaPlayerElement x:Name="VideoView" Visibility="Collapsed" AreTransportControlsEnabled="False" Stretch="Uniform" Tapped="OnVideoTapped" />
+                    <Border x:Name="CaptionBox" Canvas.ZIndex="2" Visibility="Collapsed" Background="#B0000000" CornerRadius="8" Padding="10,6" Margin="8,0,8,10" HorizontalAlignment="Center" VerticalAlignment="Bottom" IsHitTestVisible="False">
+                        <TextBlock x:Name="CaptionText" Foreground="White" FontSize="16" TextWrapping="Wrap" TextAlignment="Center" />
+                    </Border>
                     <Border x:Name="ArtFrame" CornerRadius="12" Background="{StaticResource ArtBrush}" HorizontalAlignment="Center" VerticalAlignment="Center">
                         <Border CornerRadius="12">
                             <Border.Background>
